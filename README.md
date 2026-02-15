@@ -35,7 +35,7 @@
 - CRUD de categorías
 
 # Estructura del proyecto 
-
+```bash
 /src
 │
 ├── app/
@@ -104,3 +104,4 @@
 │
 └── types/
     └── global.d.ts
+```

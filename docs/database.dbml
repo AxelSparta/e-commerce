@@ -1,0 +1,128 @@
+Enum Role {
+  USER
+  ADMIN
+}
+
+Enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  CANCELLED
+}
+
+Table users {
+  id uuid [pk]
+  clerk_id varchar [unique]
+  email varchar
+  name varchar
+  role Role
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table categories {
+  id uuid [pk]
+  name varchar
+  slug varchar [unique]
+  parent_id uuid
+  created_at timestamp
+}
+
+Table products {
+  id uuid [pk]
+  name varchar
+  slug varchar [unique]
+  description text
+  price decimal
+  stock int
+  is_active boolean
+  category_id uuid
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table product_images {
+  id uuid [pk]
+  product_id uuid
+  image_url text
+  alt_text varchar
+  is_main boolean
+  position int
+  created_at timestamp
+}
+
+Table product_variants {
+  id uuid [pk]
+  product_id uuid
+  name varchar
+  price decimal
+  stock int
+}
+
+Table carts {
+  id uuid [pk]
+  user_id uuid [unique]
+  created_at timestamp
+}
+
+Table cart_items {
+  id uuid [pk]
+  cart_id uuid
+  product_id uuid
+  variant_id uuid
+  quantity int
+}
+
+Table orders {
+  id uuid [pk]
+  user_id uuid
+  status OrderStatus
+  total_amount decimal
+  payment_id varchar
+  created_at timestamp
+}
+
+Table order_items {
+  id uuid [pk]
+  order_id uuid
+  product_id uuid
+  variant_id uuid
+  quantity int
+  unit_price decimal
+}
+
+Table addresses {
+  id uuid [pk]
+  user_id uuid
+  street varchar
+  city varchar
+  state varchar
+  postal_code varchar
+  country varchar
+  created_at timestamp
+}
+
+Table reviews {
+  id uuid [pk]
+  user_id uuid
+  product_id uuid
+  rating int
+  comment text
+  created_at timestamp
+}
+
+Ref: categories.parent_id > categories.id
+Ref: products.category_id > categories.id
+Ref: product_images.product_id > products.id
+Ref: product_variants.product_id > products.id
+Ref: carts.user_id > users.id
+Ref: cart_items.cart_id > carts.id
+Ref: cart_items.product_id > products.id
+Ref: cart_items.variant_id > product_variants.id
+Ref: orders.user_id > users.id
+Ref: order_items.order_id > orders.id
+Ref: order_items.product_id > products.id
+Ref: order_items.variant_id > product_variants.id
+Ref: addresses.user_id > users.id
+Ref: reviews.user_id > users.id
+Ref: reviews.product_id > products.id
