@@ -1,7 +1,5 @@
-export default function Home() {
-  return (
-    <>
-      <h1>Home</h1>
-    </>
-  );
+import { Products } from '@/components/Products'
+
+export default async function Home() {
+  return <Products />
 }
