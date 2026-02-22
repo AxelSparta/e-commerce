@@ -4,6 +4,7 @@ import { Menu, Search, ShoppingCart, User, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ControllerLogo } from "@/components/icons/Controller";
+import { ModeToggle } from "@/components/mode-toggle";
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -17,8 +18,8 @@ export function Navbar() {
     { href: "/category/gpus", label: "GPUs" },
     { href: "/category/motherboards", label: "Motherboards" },
     { href: "/category/ram", label: "RAM" },
-    { href: "/category/storage", label: "Storage" },
-    { href: "/category/cases", label: "Cases" },
+    { href: "/category/storage", label: "Almacenamiento" },
+    { href: "/category/cases", label: "Gabinetes" },
   ];
 
   return (
@@ -60,6 +61,7 @@ export function Navbar() {
             </div>
 
             <div className="flex items-center gap-1 sm:gap-2">
+              <ModeToggle />
               <button
                 type="button"
                 className="p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground"
