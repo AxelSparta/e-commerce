@@ -12,10 +12,10 @@ Este documento detalla las funcionalidades futuras a implementar en el proyecto,
 ---
 
 ## 📍 Fase 1: Autenticación y Sincronización de Usuarios
-- [ ] **Configuración de Clerk:** Implementar `/sign-in` y `/sign-up` personalizados.
-- [ ] **Webhooks de Clerk:** Sincronizar la creación/actualización de usuarios en Clerk con la tabla `User` en Neon DB.
-- [ ] **Perfil de Usuario:** Página de perfil para que el usuario gestione su nombre y direcciones.
-- [ ] **Control de Roles:** Asegurar que solo usuarios con `role: ADMIN` puedan acceder a las rutas `/dashboard`.
+- [x] **Configuración de Clerk:** Implementar `/sign-in` y `/sign-up` personalizados.
+- [x] **Webhooks de Clerk:** Sincronizar la creación/actualización de usuarios en Clerk con la tabla `User` en Neon DB.
+- [x] **Perfil de Usuario:** Página de perfil para que el usuario gestione su nombre y direcciones.
+- [x] **Control de Roles:** Asegurar que solo usuarios con `role: ADMIN` puedan acceder a las rutas `/dashboard`.
 
 ## 🔍 Fase 2: Catálogo y Descubrimiento
 - [ ] **Listado de Productos:** Página con grid de productos, paginación y ordenamiento (precio, novedades).

@@ -31,7 +31,7 @@ export default async function Home() {
              <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-emerald-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="Storage"
+            title="Almacenamiento"
             href="/category/storage"
             span="col-span-2 md:col-span-1"
             className="bg-amber-500/10 hover:bg-amber-500/20"
@@ -39,7 +39,7 @@ export default async function Home() {
              <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-amber-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="Motherboards"
+            title="Placas Base"
             href="/category/motherboards"
             span="sm:col-span-2 md:col-span-2"
             className="bg-rose-500/10 hover:bg-rose-500/20"
@@ -47,7 +47,7 @@ export default async function Home() {
              <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-rose-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="Cases"
+            title="Gabinetes"
             href="/category/cases"
             span="md:col-span-2"
             className="bg-cyan-500/10 hover:bg-cyan-500/20"

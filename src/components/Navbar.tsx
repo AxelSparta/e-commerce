@@ -1,10 +1,11 @@
 "use client";
 
-import { Menu, Search, ShoppingCart, User, X } from "lucide-react";
+import { Menu, Search, ShoppingCart, User, X, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ControllerLogo } from "@/components/icons/Controller";
-import { ModeToggle } from "@/components/mode-toggle";
+import { ModeToggle } from "@/components/ModeToggle";
+import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -16,7 +17,7 @@ export function Navbar() {
   const navLinks = [
     { href: "/category/cpus", label: "CPUs" },
     { href: "/category/gpus", label: "GPUs" },
-    { href: "/category/motherboards", label: "Motherboards" },
+    { href: "/category/placas-base", label: "Placas Base" },
     { href: "/category/ram", label: "RAM" },
     { href: "/category/storage", label: "Almacenamiento" },
     { href: "/category/cases", label: "Gabinetes" },
@@ -25,19 +26,22 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="container mx-auto px-4 md:px-8">
-        <div className="flex h-16 items-center justify-between gap-4">
+        <div className="flex h-16 items-center justify-between gap-2 md:gap-4">
           {/* Logo & Brand */}
-          <Link href="/" className="flex items-center gap-2 min-w-fit group hover:scale-110 transition-transform">
+          <Link
+            href="/"
+            className="flex items-center gap-2 min-w-fit group hover:scale-105 transition-transform"
+          >
             <div className="text-principal transition-transform group-hover:scale-110">
               <ControllerLogo className="w-8 h-8" />
             </div>
-            <h2 className="text-xl font-bold tracking-tight bg-linear-to-r from-principal to-principal/70 bg-clip-text text-transparent">
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight bg-linear-to-r from-principal to-principal/70 bg-clip-text text-transparent hidden min-[380px]:block">
               AXL Forge
             </h2>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-4">
+          <nav className="hidden xl:flex items-center gap-4">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -50,40 +54,58 @@ export function Navbar() {
           </nav>
 
           {/* Actions & Search */}
-          <div className="flex items-center gap-4 flex-1 justify-end">
+          <div className="flex items-center gap-2 md:gap-4 flex-1 justify-end">
             <div className="relative max-w-xs w-full hidden md:block group">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-primary transition-colors" />
               <input
                 className="w-full bg-secondary/50 border border-transparent rounded-full py-2 pl-10 pr-4 text-sm focus:bg-background focus:border-primary/50 focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/70"
-                placeholder="Search components..."
-                type="text"
+                placeholder="Buscar componentes..."
+                type="text" 
               />
             </div>
 
             <div className="flex items-center gap-1 sm:gap-2">
               <ModeToggle />
-              <button
-                type="button"
-                className="p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground"
-                aria-label="User account"
-              >
-                <User className="w-5 h-5" />
-              </button>
+
+              <SignedOut>
+                <SignInButton mode="modal">
+                  <button
+                    type="button"
+                    className="text-xs sm:text-sm font-medium px-3 sm:px-4 py-2 rounded-full bg-principal text-white hover:bg-principal/90 transition-colors whitespace-nowrap"
+                  >
+                    <span className="hidden min-[450px]:inline">
+                      Iniciar sesión
+                    </span>
+                    <span className="min-[450px]:hidden">Entrar</span>
+                  </button>
+                </SignInButton>
+              </SignedOut>
+
               <button
                 type="button"
                 className="p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground relative"
-                aria-label="Shopping cart"
+                aria-label="Carrito de compras"
               >
                 <ShoppingCart className="w-5 h-5" />
                 <span className="absolute top-0 -right-1 bg-primary text-primary-foreground text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full ring-2 ring-background">
                   3
                 </span>
               </button>
+              <SignedIn>
+                <Link
+                  href="/profile"
+                  className="p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground"
+                  title="Mi Perfil"
+                >
+                  <UserCog className="w-5 h-5" />
+                </Link>
+                <UserButton />
+              </SignedIn>
               <button
                 type="button"
                 className="lg:hidden p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground"
                 onClick={toggleMobileMenu}
-                aria-label="Toggle menu"
+                aria-label="Abrir menú"
               >
                 {isMobileMenuOpen ? (
                   <X className="w-6 h-6" />
@@ -109,7 +131,7 @@ export function Navbar() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
             <input
               className="w-full bg-secondary/50 border border-transparent rounded-lg py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
-              placeholder="Search..."
+              placeholder="Buscar..."
               type="text"
             />
           </div>
@@ -124,6 +146,16 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <SignedIn>
+              <Link
+                href="/profile"
+                className="px-4 py-3 text-sm font-medium rounded-md hover:bg-secondary hover:text-primary transition-colors flex items-center gap-2"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <User className="w-4 h-4" />
+                Mi Perfil
+              </Link>
+            </SignedIn>
           </nav>
         </div>
       </div>
