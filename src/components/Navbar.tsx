@@ -15,6 +15,7 @@ export function Navbar() {
   };
 
   const navLinks = [
+    { href: "/products", label: "Tienda" },
     { href: "/category/cpus", label: "CPUs" },
     { href: "/category/gpus", label: "GPUs" },
     { href: "/category/placas-base", label: "Placas Base" },

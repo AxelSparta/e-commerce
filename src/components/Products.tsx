@@ -5,7 +5,7 @@ import { ProductCard } from "./ProductCard";
 export async function Products () {
 	const products: ProductWithImages[] = await productService.getProductsWithImages();
 		return (
-			<div className="grid grid-cols-[repeat(auto-fill,minmax(250px,300px))] gap-4 container mx-auto px-4 py-10 place-content-center">
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">
 				{products.map((product) => (
 					<ProductCard key={product.id} product={product} />
 				))}
