@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/form";
 import { toast } from "sonner";
 import { addUserAddress, updateUserAddress } from "@/actions/user.actions";
-import { Address } from "@/generated/prisma/client";
+import type { Address } from "@/generated/prisma/client";
 import { useEffect } from "react";
 
 const addressSchema = z.object({
@@ -70,7 +70,7 @@ export function AddressDialog({ open, onOpenChange, address }: AddressDialogProp
         country: "",
       });
     }
-  }, [address, form, open]);
+  }, [address, form]);
 
   async function onSubmit(values: z.infer<typeof addressSchema>) {
     try {
@@ -83,7 +83,7 @@ export function AddressDialog({ open, onOpenChange, address }: AddressDialogProp
           toast.error(result.error || "Error al actualizar la dirección");
         }
       } else {
-        const result = await addUserAddress(values);
+        const result = await addUserAddress(values as Address);
         if (result.success) {
           toast.success("Dirección agregada");
           onOpenChange(false);
@@ -91,7 +91,7 @@ export function AddressDialog({ open, onOpenChange, address }: AddressDialogProp
           toast.error(result.error || "Error al agregar la dirección");
         }
       }
-    } catch (error) {
+    } catch {
       toast.error("Algo salió mal");
     }
   }
