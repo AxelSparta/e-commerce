@@ -5,7 +5,7 @@ import { ProfileForm } from "@/components/profile/ProfileForm";
 import { AddressList } from "@/components/profile/AddressList";
 import { Role } from "@/generated/prisma/client";
 import Link from "next/link";
-import { LayoutDashboard, Settings } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default async function ProfilePage() {
