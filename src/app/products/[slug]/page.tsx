@@ -4,7 +4,16 @@ import { productService } from "@/services/product.service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { ShoppingCart, ShieldCheck, Truck, RefreshCcw, Star } from "lucide-react";
+import {
+  Star,
+  Package,
+  Tag,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Heart,
+} from "lucide-react";
+import { AddToCartButton } from "@/components/products/AddToCartButton";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -18,161 +27,264 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const mainImage = product.images.find(img => img.isMain) || product.images[0];
+  const mainImage =
+    product.images.find((img) => img.isMain) || product.images[0];
+  const reviewsCount = product.reviews.length;
+  const averageRating =
+    reviewsCount > 0
+      ? product.reviews.reduce((acc, rev) => acc + rev.rating, 0) / reviewsCount
+      : 0;
 
   return (
-    <div className="min-h-screen bg-muted/10 pb-20">
-      <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
+    <div className="min-h-screen bg-background pb-20">
+      <div className="container mx-auto px-4 py-8 lg:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start">
           {/* Gallery Section */}
-          <div className="space-y-6">
-            <div className="aspect-square relative rounded-3xl overflow-hidden bg-white border border-border/50 shadow-xl group">
+          <div className="space-y-6 w-full max-w-md mx-auto lg:mx-0">
+            <div className="aspect-square relative rounded-2xl overflow-hidden bg-white border border-border shadow-sm group">
               <Image
-                src={mainImage?.imageUrl || "/placeholder.jpg"}
+                src={mainImage?.imageUrl || "/next.svg"}
                 alt={product.name}
                 fill
+                priority
                 unoptimized
-                className="object-contain p-8 transition-transform duration-700 group-hover:scale-105"
+                className="object-contain p-8 transition-transform duration-500 group-hover:scale-105"
               />
-              <Badge className="absolute top-6 left-6 bg-principal text-white px-4 py-1.5 rounded-full text-xs font-black shadow-lg">
-                NUEVO
-              </Badge>
             </div>
-            
+
             {/* Thumbnails */}
-            <div className="grid grid-cols-4 gap-4">
-              {product.images.map((image) => (
-                <div 
-                  key={image.id} 
-                  className={`aspect-square relative rounded-xl overflow-hidden bg-white border cursor-pointer hover:border-principal transition-all ${image.isMain ? 'border-principal ring-2 ring-principal/10' : 'border-border/50'}`}
-                >
-                  <Image
-                    src={image.imageUrl}
-                    alt={product.name}
-                    fill
-                    unoptimized
-                    className="object-contain p-2"
-                  />
-                </div>
-              ))}
-            </div>
+            {product.images.length > 1 && (
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-4">
+                {product.images.map((image) => (
+                  <div
+                    key={image.id}
+                    className={`aspect-square relative rounded-xl overflow-hidden bg-white border cursor-pointer hover:border-principal transition-all ${image.isMain ? "border-principal ring-2 ring-principal/10" : "border-border"}`}
+                  >
+                    <Image
+                      src={image.imageUrl}
+                      alt={product.name}
+                      fill
+                      unoptimized
+                      className="object-contain p-2"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Info Section */}
           <div className="flex flex-col">
-            <div className="mb-8">
-              <div className="flex items-center gap-2 mb-4">
-                <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest text-principal border-principal/20 bg-principal/5">
-                  {product.category?.name || "Componente"}
+            <div className="mb-6">
+              {product.category && (
+                <Badge
+                  variant="secondary"
+                  className="mb-4 rounded-full px-3 py-1 text-xs font-medium"
+                >
+                  {product.category.name}
                 </Badge>
-                <div className="flex items-center gap-1 text-yellow-500">
-                  <Star className="w-3 h-3 fill-current" />
-                  <Star className="w-3 h-3 fill-current" />
-                  <Star className="w-3 h-3 fill-current" />
-                  <Star className="w-3 h-3 fill-current" />
-                  <Star className="w-3 h-3 fill-current" />
-                  <span className="text-xs text-muted-foreground ml-1 font-bold">(24 reseñas)</span>
+              )}
+
+              <h1 className="text-3xl lg:text-4xl font-bold tracking-tight mb-3">
+                {product.name}
+              </h1>
+
+              <div className="flex items-center gap-4 mb-6">
+                <div className="flex items-center gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={`star-avg-${i}`}
+                      className={`w-4 h-4 ${i < Math.round(averageRating) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`}
+                    />
+                  ))}
+                  <span className="text-sm font-medium ml-1">
+                    {averageRating > 0
+                      ? averageRating.toFixed(1)
+                      : "Sin valoraciones"}
+                  </span>
                 </div>
+                <Separator orientation="vertical" className="h-4" />
+                <span className="text-sm text-muted-foreground">
+                  {reviewsCount} {reviewsCount === 1 ? "reseña" : "reseñas"}
+                </span>
               </div>
-              <h1 className="text-4xl lg:text-5xl font-black tracking-tighter mb-4 leading-none">{product.name}</h1>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                {product.description || "Potencia tu setup con los mejores componentes del mercado. Rendimiento garantizado para gaming y productividad profesional."}
+
+              <div className="mb-6">
+                <span className="text-4xl font-bold tracking-tight text-principal">
+                  ${Number(product.price).toLocaleString("es-ES")}
+                </span>
+              </div>
+
+              <p className="text-muted-foreground text-lg leading-relaxed mb-8">
+                {product.description ||
+                  "Sin descripción disponible para este producto."}
               </p>
             </div>
 
-            <div className="bg-card border border-border/50 rounded-3xl p-8 shadow-sm mb-8">
-              <div className="flex items-end gap-3 mb-6">
-                <span className="text-5xl font-black text-principal tracking-tighter">
-                  ${Number(product.price).toLocaleString('es-ES')}
-                </span>
-                <span className="text-xl text-muted-foreground line-through mb-1">
-                  ${(Number(product.price) * 1.2).toLocaleString('es-ES')}
-                </span>
-                <Badge className="mb-2 bg-green-500/10 text-green-600 border-none font-bold">
-                  -20%
-                </Badge>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-4 mb-8">
-                <Button size="lg" className="flex-1 h-16 rounded-2xl bg-principal hover:bg-principal/90 text-lg font-black shadow-xl shadow-principal/20 group">
-                  <ShoppingCart className="mr-3 w-6 h-6 group-hover:scale-110 transition-transform" />
-                  AÑADIR AL CARRITO
-                </Button>
-                <Button size="lg" variant="outline" className="h-16 w-16 rounded-2xl border-border/50 hover:bg-muted p-0">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-label="Agregar a favoritos" aria-hidden="false" role="img">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                  </svg>
-                </Button>
-              </div>
-
-              <Separator className="mb-6 opacity-50" />
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                    <Truck className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Envío Gratis</p>
-                    <p className="text-xs font-bold">En 24/48 horas</p>
+            <div className="space-y-6 mb-8">
+              {/* Variants */}
+              {product.variants && product.variants.length > 0 && (
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    Opciones disponibles
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {product.variants.map((variant) => (
+                      <Button
+                        key={variant.id}
+                        variant="outline"
+                        size="sm"
+                        className="rounded-full"
+                      >
+                        {variant.name}
+                        {variant.price &&
+                          ` (+$${Number(variant.price).toLocaleString("es-ES")})`}
+                      </Button>
+                    ))}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                    <ShieldCheck className="w-5 h-5 text-muted-foreground" />
+              )}
+
+              {/* Stock Status */}
+              <div className="flex items-center gap-2">
+                {product.stock > 0 ? (
+                  <div className="flex items-center gap-1.5 text-green-600 bg-green-50 px-3 py-1 rounded-full text-sm font-medium border border-green-100">
+                    <CheckCircle2 className="w-4 h-4" />
+                    En stock ({product.stock} unidades)
                   </div>
-                  <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Garantía</p>
-                    <p className="text-xs font-bold">3 años oficial</p>
+                ) : (
+                  <div className="flex items-center gap-1.5 text-red-600 bg-red-50 px-3 py-1 rounded-full text-sm font-medium border border-red-100">
+                    <XCircle className="w-4 h-4" />
+                    Agotado
                   </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                    <RefreshCcw className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">Devolución</p>
-                    <p className="text-xs font-bold">30 días gratis</p>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 p-4 bg-muted/30 rounded-2xl border border-border/30">
-                <div className={`w-3 h-3 rounded-full ${product.stock > 0 ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-                <span className="text-sm font-bold">
-                  {product.stock > 0 ? `${product.stock} unidades en stock` : 'Agotado temporalmente'}
-                </span>
+            <div className="flex items-center gap-3 mb-10">
+              <AddToCartButton
+                productId={product.id}
+                disabled={product.stock <= 0}
+              />
+              <Button
+                size="lg"
+                variant="secondary"
+                className="h-12 w-12 sm:h-14 sm:w-auto sm:px-8 rounded-xl font-bold shrink-0"
+                title="Añadir a deseos"
+              >
+                <Heart className="w-5 h-5 sm:mr-2" />
+                <span className="hidden sm:inline">Añadir a deseos</span>
+              </Button>
+            </div>
+
+            <Separator className="mb-8" />
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex items-start gap-3">
+                <Package className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold">Envío</p>
+                  <p className="text-xs text-muted-foreground">
+                    Calculado al finalizar compra
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Tag className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold">Categoría</p>
+                  <p className="text-xs text-muted-foreground">
+                    {product.category?.name || "General"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Clock className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold">Actualizado</p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(product.updatedAt).toLocaleDateString("es-ES")}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-5 h-5 flex items-center justify-center text-[10px] font-bold border-2 border-muted-foreground rounded text-muted-foreground mt-0.5">
+                  ID
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Referencia</p>
+                  <p className="text-xs text-muted-foreground uppercase">
+                    {product.id.split("-")[0]}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Specifications Section */}
-        <div className="mt-24">
-          <h2 className="text-3xl font-black mb-12 tracking-tight flex items-center gap-4">
-            Especificaciones Técnicas
-            <div className="h-1 flex-1 bg-muted rounded-full overflow-hidden">
-              <div className="h-full w-24 bg-principal" />
-            </div>
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              { label: "Marca", value: "Premium Forge" },
-              { label: "Modelo", value: product.name.split(' ').slice(-1)[0] },
-              { label: "Categoría", value: product.category?.name || "Hardware" },
-              { label: "Disponibilidad", value: "Inmediata" },
-              { label: "Garantía", value: "3 Años" },
-              { label: "Código", value: product.id.slice(0, 8).toUpperCase() },
-            ].map((spec) => (
-              <div key={spec.label} className="p-6 bg-card rounded-2xl border border-border/50 shadow-sm hover:border-principal/30 transition-all group">
-                <p className="text-[10px] uppercase font-black text-muted-foreground mb-1 tracking-widest group-hover:text-principal transition-colors">{spec.label}</p>
-                <p className="text-lg font-bold">{spec.value}</p>
+        {/* Reviews Section */}
+        {product.reviews.length > 0 && (
+          <div className="mt-24">
+            <div className="flex items-center justify-between mb-12">
+              <h2 className="text-3xl font-bold tracking-tight">
+                Opiniones de clientes
+              </h2>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={`star-summary-${i}`}
+                      className={`w-5 h-5 ${i < Math.round(averageRating) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`}
+                    />
+                  ))}
+                </div>
+                <span className="text-xl font-bold">
+                  {averageRating.toFixed(1)}
+                </span>
               </div>
-            ))}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {product.reviews.map((review) => (
+                <div
+                  key={review.id}
+                  className="p-6 rounded-2xl border border-border bg-card"
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center font-bold text-muted-foreground">
+                        {review.user?.name?.[0] ||
+                          review.user?.email?.[0]?.toUpperCase() ||
+                          "U"}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">
+                          {review.user?.name || "Usuario verificado"}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(review.createdAt).toLocaleDateString(
+                            "es-ES",
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={`star-review-${review.id}-${i}`}
+                          className={`w-3 h-3 ${i < review.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-muted-foreground leading-relaxed italic">
+                    &quot;{review.comment || "Sin comentarios."}&quot;
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

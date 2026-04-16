@@ -12,7 +12,9 @@ interface ProductsPageProps {
   }>;
 }
 
-export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+export default async function ProductsPage({
+  searchParams,
+}: ProductsPageProps) {
   const params = await searchParams;
   const categories = await categoryService.getCategories();
 
@@ -37,14 +39,12 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                 <h2 className="text-2xl font-black tracking-tight">
                   {params.category || "Todos los Productos"}
                 </h2>
-                <p className="text-sm text-muted-foreground">Explora nuestra selección premium de componentes</p>
-              </div>
-              <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-lg">
-                <button className="px-4 py-1.5 text-xs font-bold rounded-md bg-white shadow-sm text-foreground transition-all" type="button">Nuevos</button>
-                <button className="px-4 py-1.5 text-xs font-bold rounded-md text-muted-foreground hover:text-foreground transition-all" type="button">Popular</button>
+                <p className="text-sm text-muted-foreground">
+                  Explora nuestra selección de componentes
+                </p>
               </div>
             </div>
-            
+
             <Products filters={filters} />
           </main>
         </div>

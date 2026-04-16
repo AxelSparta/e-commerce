@@ -40,7 +40,11 @@ interface AddressDialogProps {
   address?: Address | null;
 }
 
-export function AddressDialog({ open, onOpenChange, address }: AddressDialogProps) {
+export function AddressDialog({
+  open,
+  onOpenChange,
+  address,
+}: AddressDialogProps) {
   const form = useForm<z.infer<typeof addressSchema>>({
     resolver: zodResolver(addressSchema),
     defaultValues: {
@@ -100,7 +104,9 @@ export function AddressDialog({ open, onOpenChange, address }: AddressDialogProp
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>{address ? "Editar Dirección" : "Agregar Nueva Dirección"}</DialogTitle>
+          <DialogTitle>
+            {address ? "Editar Dirección" : "Agregar Nueva Dirección"}
+          </DialogTitle>
           <DialogDescription>
             {address
               ? "Actualiza tu dirección de envío existente."
@@ -179,7 +185,12 @@ export function AddressDialog({ open, onOpenChange, address }: AddressDialogProp
               />
             </div>
             <DialogFooter>
-              <Button type="submit" className="bg-principal hover:bg-principal/90 w-full sm:w-auto">Guardar dirección</Button>
+              <Button
+                type="submit"
+                className="bg-principal hover:bg-principal/90 w-full sm:w-auto"
+              >
+                Guardar dirección
+              </Button>
             </DialogFooter>
           </form>
         </Form>

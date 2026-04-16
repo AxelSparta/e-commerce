@@ -26,16 +26,18 @@ export const productRepository = {
           { description: { contains: search, mode: "insensitive" } },
         ],
       }),
-      ...(category && { category: { name: { equals: category, mode: "insensitive" } } }),
+      ...(category && {
+        category: { name: { equals: category, mode: "insensitive" } },
+      }),
     };
 
     return prisma.product.findMany({
       where,
-      include: { 
+      include: {
         images: {
-          orderBy: { position: "asc" }
+          orderBy: { position: "asc" },
         },
-        category: true 
+        category: true,
       },
       orderBy: { createdAt: "desc" },
     });
@@ -44,16 +46,16 @@ export const productRepository = {
   findBySlug(slug: string) {
     return prisma.product.findUnique({
       where: { slug },
-      include: { 
+      include: {
         images: {
-          orderBy: { position: "asc" }
+          orderBy: { position: "asc" },
         },
         category: true,
         variants: true,
         reviews: {
           include: { user: true },
-          orderBy: { createdAt: "desc" }
-        }
+          orderBy: { createdAt: "desc" },
+        },
       },
     });
   },

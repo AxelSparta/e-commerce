@@ -12,8 +12,12 @@ export async function Products({ filters }: ProductsProps) {
   if (products.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-xl font-bold text-muted-foreground">No se encontraron productos</p>
-        <p className="text-sm text-muted-foreground/60">Prueba ajustando los filtros de búsqueda</p>
+        <p className="text-xl font-bold text-muted-foreground">
+          No se encontraron productos
+        </p>
+        <p className="text-sm text-muted-foreground/60">
+          Prueba ajustando los filtros de búsqueda
+        </p>
       </div>
     );
   }

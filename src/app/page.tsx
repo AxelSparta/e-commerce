@@ -1,108 +1,108 @@
-import Image from 'next/image'
-import { BentoGrid, BentoItem } from '@/components/BentoGrid'
-import { Products } from '@/components/Products'
+import Image from "next/image";
+import { BentoGrid, BentoItem } from "@/components/BentoGrid";
+import { Products } from "@/components/Products";
 
 export default async function Home() {
   return (
-    <div className='flex flex-col gap-16 pb-20'>
-      <section className='container mx-auto px-4 pt-10'>
-        <h2 className='text-3xl font-bold tracking-tight mb-8'>Categorías</h2>
+    <div className="flex flex-col gap-16 pb-20">
+      <section className="container mx-auto px-4 pt-10">
+        <h2 className="text-3xl font-bold tracking-tight mb-8">Categorías</h2>
         <BentoGrid>
           <BentoItem
-            title='CPUs'
-            href='/products?category=CPUs'
-            span='row-span-2 md:col-span-2 md:row-span-2'
-            className='bg-blue-500/10 hover:bg-blue-500/20'
+            title="CPUs"
+            href="/products?category=CPUs"
+            span="row-span-2 md:col-span-2 md:row-span-2"
+            className="bg-blue-500/10 hover:bg-blue-500/20"
           >
             <Image
-              src='/assets/cpu.jpg'
-              alt='CPUs'
+              src="/assets/cpu.jpg"
+              alt="CPUs"
               fill
-              className='object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50'
+              className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
-            <div className='absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-blue-500/20 via-transparent to-transparent' />
+            <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-blue-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title='GPUs'
-            href='/products?category=GPUs'
-            span='md:col-span-2'
-            className='bg-purple-500/10 hover:bg-purple-500/20'
+            title="GPUs"
+            href="/products?category=GPUs"
+            span="md:col-span-2"
+            className="bg-purple-500/10 hover:bg-purple-500/20"
           >
             <Image
-              src='/assets/gpu.jpg'
-              alt='CPUs'
+              src="/assets/gpu.jpg"
+              alt="CPUs"
               fill
-              className='object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50'
+              className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
-            <div className='absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-purple-500/20 via-transparent to-transparent' />
+            <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-purple-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title='RAM'
-            href='/products?category=RAM'
-            span='md:col-span-1'
-            className='bg-emerald-500/10 hover:bg-emerald-500/20'
+            title="RAM"
+            href="/products?category=RAM"
+            span="md:col-span-1"
+            className="bg-emerald-500/10 hover:bg-emerald-500/20"
           >
             <Image
-              src='/assets/ram.jpg'
-              alt='CPUs'
+              src="/assets/ram.jpg"
+              alt="CPUs"
               fill
-              className='object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50'
+              className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
-            <div className='absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-emerald-500/20 via-transparent to-transparent' />
+            <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-emerald-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title='Almacenamiento'
-            href='/products?category=Almacenamiento'
-            span='col-span-2 md:col-span-1'
-            className='bg-amber-500/10 hover:bg-amber-500/20'
+            title="Almacenamiento"
+            href="/products?category=Almacenamiento"
+            span="col-span-2 md:col-span-1"
+            className="bg-amber-500/10 hover:bg-amber-500/20"
           >
             <Image
-              src='/assets/storage.jpg'
-              alt='CPUs'
+              src="/assets/storage.jpg"
+              alt="CPUs"
               fill
-              className='object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50'
+              className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
-            <div className='absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-amber-500/20 via-transparent to-transparent' />
+            <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-amber-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title='Placas Base'
-            href='/products?category=Placas%20Base'
-            span='sm:col-span-2 md:col-span-2'
-            className='bg-rose-500/10 hover:bg-rose-500/20'
+            title="Placas Base"
+            href="/products?category=Placas%20Base"
+            span="sm:col-span-2 md:col-span-2"
+            className="bg-rose-500/10 hover:bg-rose-500/20"
           >
             <Image
-              src='/assets/motherboard.jpg'
-              alt='CPUs'
+              src="/assets/motherboard.jpg"
+              alt="CPUs"
               fill
-              className='object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50'
+              className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
-            <div className='absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-rose-500/20 via-transparent to-transparent' />
+            <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-rose-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title='Gabinetes'
-            href='/products?category=Gabinetes'
-            span='md:col-span-2'
-            className='bg-cyan-500/10 hover:bg-cyan-500/20'
+            title="Gabinetes"
+            href="/products?category=Gabinetes"
+            span="md:col-span-2"
+            className="bg-cyan-500/10 hover:bg-cyan-500/20"
           >
             <Image
-              src='/assets/case.jpg'
-              alt='Gabinete'
+              src="/assets/case.jpg"
+              alt="Gabinete"
               fill
-              className='object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50'
+              className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
-            <div className='absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-cyan-500/20 via-transparent to-transparent' />
+            <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-cyan-500/20 via-transparent to-transparent" />
           </BentoItem>
         </BentoGrid>
       </section>
 
-      <section className='container mx-auto px-4'>
-        <div className='flex items-center justify-between mb-8'>
-          <h2 className='text-3xl font-bold tracking-tight'>
+      <section className="container mx-auto px-4">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="text-3xl font-bold tracking-tight">
             Productos Destacados
           </h2>
         </div>
         <Products />
       </section>
     </div>
-  )
+  );
 }

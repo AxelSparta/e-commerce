@@ -17,7 +17,7 @@ export function Navbar() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchTerm.trim()) return;
-    
+
     const params = new URLSearchParams(searchParams.toString());
     params.set("search", searchTerm);
     router.push(`/products?${params.toString()}`);
@@ -29,12 +29,7 @@ export function Navbar() {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
-  const navLinks = [
-    { href: "/products", label: "Tienda" },
-    { href: "/products?category=Electronics", label: "Electrónica" },
-    { href: "/products?category=Smartphones", label: "Celulares" },
-    { href: "/products?category=Laptops", label: "Laptops" },
-  ];
+  const navLinks = [{ href: "/products", label: "Tienda" }];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
@@ -54,7 +49,7 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-4">
+          <nav className="hidden lg:flex items-center gap-4">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -68,7 +63,10 @@ export function Navbar() {
 
           {/* Actions & Search */}
           <div className="flex items-center gap-2 md:gap-4 flex-1 justify-end">
-            <form onSubmit={handleSearch} className="relative max-w-xs w-full hidden md:block group">
+            <form
+              onSubmit={handleSearch}
+              className="relative max-w-xs w-full hidden md:block group"
+            >
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-primary transition-colors" />
               <input
                 className="w-full bg-secondary/50 border border-transparent rounded-full py-2 pl-10 pr-4 text-sm focus:bg-background focus:border-primary/50 focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/70"
