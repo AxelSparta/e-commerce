@@ -2,7 +2,12 @@ import { Role } from "@/generated/prisma/client";
 import { userRepository } from "@/repositories/user.repository";
 
 export class UserService {
-  async syncUser(clerkId: string, email: string, name?: string, role: Role = Role.USER) {
+  async syncUser(
+    clerkId: string,
+    email: string,
+    name?: string,
+    role: Role = Role.USER,
+  ) {
     const existingUser = await userRepository.findByClerkId(clerkId);
 
     if (existingUser) {

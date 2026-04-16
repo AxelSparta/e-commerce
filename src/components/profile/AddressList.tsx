@@ -51,7 +51,7 @@ export function AddressList({ addresses }: AddressListProps) {
 
   const handleDelete = async () => {
     if (!addressToDelete) return;
-    
+
     setIsDeleting(true);
     try {
       const result = await deleteUserAddress(addressToDelete);
@@ -74,11 +74,14 @@ export function AddressList({ addresses }: AddressListProps) {
       <CardHeader className="flex flex-row items-center justify-between px-0 sm:px-6">
         <div>
           <CardTitle>Direcciones</CardTitle>
-          <CardDescription>
-            Gestiona tus direcciones de envío.
-          </CardDescription>
+          <CardDescription>Gestiona tus direcciones de envío.</CardDescription>
         </div>
-        <Button onClick={handleAdd} variant="outline" size="sm" className="shrink-0">
+        <Button
+          onClick={handleAdd}
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+        >
           <Plus className="mr-2 h-4 w-4" />
           Agregar
         </Button>
@@ -88,7 +91,9 @@ export function AddressList({ addresses }: AddressListProps) {
         {addresses.length === 0 ? (
           <div className="text-center py-12 border-2 border-dashed rounded-xl">
             <MapPin className="mx-auto h-8 w-8 text-muted-foreground/50 mb-2" />
-            <p className="text-sm text-muted-foreground">No se encontraron direcciones.</p>
+            <p className="text-sm text-muted-foreground">
+              No se encontraron direcciones.
+            </p>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -111,7 +116,7 @@ export function AddressList({ addresses }: AddressListProps) {
                     </p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center justify-end gap-2 mt-4 pt-4 border-t border-border/50">
                   <Button
                     variant="ghost"
@@ -153,7 +158,8 @@ export function AddressList({ addresses }: AddressListProps) {
             </div>
             <DialogTitle className="text-xl">¿Eliminar dirección?</DialogTitle>
             <DialogDescription className="text-center">
-              Esta acción no se puede deshacer. La dirección se borrará permanentemente de tu cuenta.
+              Esta acción no se puede deshacer. La dirección se borrará
+              permanentemente de tu cuenta.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">

@@ -1,8 +1,11 @@
-import { productRepository } from "@/repositories/product.repository";
+import {
+  productRepository,
+  type ProductFilters,
+} from "@/repositories/product.repository";
 
 export const productService = {
-  async getProductsWithImages() {
-    return productRepository.findAllWithImages();
+  async getProducts(filters: ProductFilters = {}) {
+    return productRepository.findAll(filters);
   },
 
   async getProductBySlug(slug: string) {

@@ -5,7 +5,7 @@ import { ProfileForm } from "@/components/profile/ProfileForm";
 import { AddressList } from "@/components/profile/AddressList";
 import { Role } from "@/generated/prisma/client";
 import Link from "next/link";
-import { LayoutDashboard, Settings } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default async function ProfilePage() {
@@ -21,7 +21,11 @@ export default async function ProfilePage() {
     // Handle case where user exists in Clerk but not in DB
     // This might happen if webhook failed
     // Ideally, we should sync here or redirect to an error page
-    return <div>Perfil de usuario no encontrado. Por favor, contacta al soporte.</div>;
+    return (
+      <div>
+        Perfil de usuario no encontrado. Por favor, contacta al soporte.
+      </div>
+    );
   }
 
   const isAdmin = user.role === Role.ADMIN;
@@ -37,9 +41,12 @@ export default async function ProfilePage() {
                 Administra la configuración y preferencias de tu cuenta.
               </p>
             </div>
-            
+
             {isAdmin && (
-              <Button asChild className="bg-principal hover:bg-principal/90 shrink-0">
+              <Button
+                asChild
+                className="bg-principal hover:bg-principal/90 shrink-0"
+              >
                 <Link href="/dashboard" className="flex items-center gap-2">
                   <LayoutDashboard className="h-4 w-4" />
                   Panel de Control
@@ -47,7 +54,7 @@ export default async function ProfilePage() {
               </Button>
             )}
           </div>
-          
+
           <div className="grid gap-8">
             <ProfileForm
               initialData={{
@@ -56,7 +63,7 @@ export default async function ProfilePage() {
                 role: user.role,
               }}
             />
-            
+
             <AddressList addresses={user.addresses} />
           </div>
         </div>

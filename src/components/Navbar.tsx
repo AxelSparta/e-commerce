@@ -3,26 +3,33 @@
 import { Menu, Search, ShoppingCart, User, X, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ControllerLogo } from "@/components/icons/Controller";
 import { ModeToggle } from "@/components/ModeToggle";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchTerm.trim()) return;
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("search", searchTerm);
+    router.push(`/products?${params.toString()}`);
+    setSearchTerm("");
+    setIsMobileMenuOpen(false);
+  };
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
-  const navLinks = [
-    { href: "/products", label: "Tienda" },
-    { href: "/category/cpus", label: "CPUs" },
-    { href: "/category/gpus", label: "GPUs" },
-    { href: "/category/placas-base", label: "Placas Base" },
-    { href: "/category/ram", label: "RAM" },
-    { href: "/category/storage", label: "Almacenamiento" },
-    { href: "/category/cases", label: "Gabinetes" },
-  ];
+  const navLinks = [{ href: "/products", label: "Tienda" }];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
@@ -42,7 +49,7 @@ export function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-4">
+          <nav className="hidden lg:flex items-center gap-4">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -56,14 +63,19 @@ export function Navbar() {
 
           {/* Actions & Search */}
           <div className="flex items-center gap-2 md:gap-4 flex-1 justify-end">
-            <div className="relative max-w-xs w-full hidden md:block group">
+            <form
+              onSubmit={handleSearch}
+              className="relative max-w-xs w-full hidden md:block group"
+            >
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-primary transition-colors" />
               <input
                 className="w-full bg-secondary/50 border border-transparent rounded-full py-2 pl-10 pr-4 text-sm focus:bg-background focus:border-primary/50 focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/70"
                 placeholder="Buscar componentes..."
-                type="text" 
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
               />
-            </div>
+            </form>
 
             <div className="flex items-center gap-1 sm:gap-2">
               <ModeToggle />
@@ -89,7 +101,7 @@ export function Navbar() {
               >
                 <ShoppingCart className="w-5 h-5" />
                 <span className="absolute top-0 -right-1 bg-primary text-primary-foreground text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full ring-2 ring-background">
-                  3
+                  0
                 </span>
               </button>
               <SignedIn>
@@ -128,14 +140,16 @@ export function Navbar() {
         }`}
       >
         <div className="container mx-auto px-4 py-4 space-y-4">
-          <div className="relative">
+          <form onSubmit={handleSearch} className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
             <input
               className="w-full bg-secondary/50 border border-transparent rounded-lg py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
               placeholder="Buscar..."
               type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
             />
-          </div>
+          </form>
           <nav className="flex flex-col gap-2">
             {navLinks.map((link) => (
               <Link

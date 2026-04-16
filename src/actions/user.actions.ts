@@ -23,7 +23,9 @@ export async function updateUserProfile(data: { name: string }) {
   }
 }
 
-export async function addUserAddress(data: Omit<Address, "id" | "userId" | "createdAt">) {
+export async function addUserAddress(
+  data: Omit<Address, "id" | "userId" | "createdAt">,
+) {
   const { userId } = await auth();
 
   if (!userId) {
@@ -40,7 +42,10 @@ export async function addUserAddress(data: Omit<Address, "id" | "userId" | "crea
   }
 }
 
-export async function updateUserAddress(addressId: string, data: Partial<Omit<Address, "id" | "userId" | "createdAt">>) {
+export async function updateUserAddress(
+  addressId: string,
+  data: Partial<Omit<Address, "id" | "userId" | "createdAt">>,
+) {
   const { userId } = await auth();
 
   if (!userId) {

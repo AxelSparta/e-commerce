@@ -1,63 +1,102 @@
 # Database Guide
 
-## 1. Stack y conexiones
-- **Motor:** PostgreSQL (Neon serverless).
-- **ORM:** Prisma, cliente generado en `src/generated/prisma` y envuelto en `src/lib/prisma.ts` usando `PrismaNeon` + `DATABASE_URL`.
-- **Acceso:** Siempre vía repositorios (`src/repositories/**`). No instancies `PrismaClient` fuera de `lib/prisma.ts`.
+## 1. Stack y conexión
+- Motor: PostgreSQL sobre Neon.
+- ORM: Prisma.
+- Cliente generado: `src/generated/prisma`.
+- Acceso centralizado: `src/lib/prisma.ts` usando `PrismaNeon` y `DATABASE_URL`.
+- Regla: toda lectura o escritura debe pasar por repositorios.
 
-## 2. Artefactos en /docs
-- `database.dbml`: modelo fuente para diagramas (usable en dbdiagram.io).
-- `ER-database.md`: descripción entidad-relación. Mantén ambos sincronizados tras cambios de esquema.
+## 2. Artefactos de documentación
+- `docs/database.dbml`: representación DBML del modelo actual.
+- `docs/ER-database.md`: resumen entidad-relación en formato legible.
 
-## 3. Tablas principales
-| Entidad | Notas |
-| --- | --- |
-| `User` | Fuente de verdad de roles (`Role` enum). Enlaza 1:1 con `Cart` y 1:N con `Order`, `Review`, `Address`. |
-| `Category` | Jerarquía auto-referenciada (`parentId`). Cada categoría agrupa múltiples productos. |
-| `Product` | Datos del catálogo; relaciones hacia `ProductImage`, `ProductVariant`, `CartItem`, `OrderItem`, `Review`. |
-| `ProductImage` | Varias imágenes por producto, `isMain` y `position` definen orden. |
-| `ProductVariant` | Opcional; asociada a cart/order items para pricing diferenciado. |
-| `Cart` + `CartItem` | Persisten carritos autenticados. `cart.items` incluye producto + variante + cantidad. |
-| `Order` + `OrderItem` | Historial de compras con enum `OrderStatus`. |
-| `Address` | Direcciones de usuario; se validan ownerships en `AddressService`. |
-| `Review` | Opiniones con rating entero. |
+Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 
-Consultas habituales están encapsuladas en los repositorios (`productRepository.findAllWithImages`, `categoryRepository.findAll`, etc.).
+## 3. Modelo actual
+### `User`
+- Identidad de aplicación sincronizada con Clerk.
+- `clerkId` es único y actúa como enlace con el proveedor de auth.
+- Relaciones:
+  - 1:1 con `Cart`
+  - 1:N con `Order`
+  - 1:N con `Address`
+  - 1:N con `Review`
+
+### `Category`
+- Soporta jerarquía por autorrelación con `parentId`.
+- Relación 1:N con `Product`.
+
+### `Product`
+- Núcleo del catálogo.
+- Campos clave: `slug`, `price`, `stock`, `isActive`.
+- Relaciones:
+  - N:1 con `Category`
+  - 1:N con `ProductImage`
+  - 1:N con `ProductVariant`
+  - 1:N con `Review`
+  - 1:N con `CartItem`
+  - 1:N con `OrderItem`
+
+### `ProductImage`
+- Varias imágenes por producto.
+- `isMain` y `position` definen orden y visual principal.
+
+### `ProductVariant`
+- Variantes opcionales por producto con stock y precio propio.
+- Puede ser referenciada por `CartItem` y `OrderItem`.
+
+### `Cart`
+- Un carrito por usuario autenticado.
+- `userId` es único.
+
+### `CartItem`
+- Une carrito, producto y variante opcional.
+- Hoy no tiene constraint único sobre `(cartId, productId, variantId)`, por lo que el dominio debe cuidar duplicados desde servicio/repositorio.
+
+### `Order`
+- Guarda estado, total y referencia de pago.
+- `userId` es opcional para permitir retención histórica si cambia la relación.
+
+### `OrderItem`
+- Snapshot transaccional del contenido comprado.
+
+### `Address`
+- Direcciones de usuario usadas para perfil y futuro checkout.
+
+### `Review`
+- Opiniones de usuario por producto con `rating` entero.
 
 ## 4. Enums
-- `Role`: `USER`, `ADMIN`.
-- `OrderStatus`: `PENDING`, `PAID`, `SHIPPED`, `CANCELLED`.
-Cuando se mapean a UI, usa helpers o `Role` importado desde `@/generated/prisma/client` para mantener consistencia.
+- `Role`: `USER`, `ADMIN`
+- `OrderStatus`: `PENDING`, `PAID`, `SHIPPED`, `CANCELLED`
 
-## 5. Migrations & client
-1. **Editar esquema:** `src/prisma/schema.prisma`.
-2. **Crear migración local:** `pnpm prisma migrate dev --name <descripcion>`.
-3. **Regenerar cliente:** `pnpm prisma generate` (obligatorio si cambian tipos).
-4. **Aplicar en deploy:** `pnpm prisma migrate deploy` usando la misma `DATABASE_URL`.
+## 5. Índices y constraints visibles
+- `User.clerkId` único.
+- `Product.slug` único.
+- `Cart.userId` único.
+- Índices definidos para relaciones frecuentes como `Category.parentId`, `Product.categoryId`, `Order.userId`, `Review.productId` y tablas intermedias.
 
-## 6. Seed data
-- Script: `pnpm tsx src/prisma/seed.ts`.
-- Flujo: limpia tablas dependientes, upsert de categorías base, crea 20 productos con imágenes placeholder.
-- NO ejecutar en entornos compartidos sin confirmar; borra carritos, órdenes y productos.
+## 6. Flujo operativo con Prisma
+1. Editar `src/prisma/schema.prisma`.
+2. Ejecutar `pnpm prisma migrate dev --name <descripcion>`.
+3. Ejecutar `pnpm prisma generate`.
+4. Sincronizar `docs/database.dbml`, `docs/ER-database.md` y este archivo.
 
-## 7. Buenas prácticas de acceso
-- Repositorios deben retornar estructuras Prisma sin mutar; el formateo/resolución ocurre en servicios o componentes.
-- Services verifican ownership (`addressService`, `cartService`) y tiran `Error("Unauthorized")` cuando corresponda.
-- Evita consultas N+1: usa includes (`findMany({ include: { images: true }})`).
-- En mutaciones, envuelve en try/catch en la acción y registra el error (`console.error`).
+## 7. Seed actual
+- Script: `pnpm tsx src/prisma/seed.ts`
+- Crea datos base de catálogo y categorías.
+- Debe ejecutarse con cuidado porque puede limpiar datos dependientes.
 
-## 8. Índices y constraints
-- Prisma aplica `@unique` (ej. `User.clerkId`, `Product.slug`, `Cart.userId`).
-- Se definen `@@index` en campos de búsqueda (`Product.categoryId`, `Order.userId`). Si agregas nuevos filtros frecuentes, agrega índices explícitos.
+## 8. Reglas de acceso
+- Los repositorios devuelven datos de Prisma sin meter reglas de negocio.
+- Los servicios validan ownership y permisos antes de mutar.
+- Las acciones capturan errores, registran contexto y revalidan rutas cuando corresponde.
 
-## 9. Migraciones futuras
-Cuando introduzcas nuevas entidades:
-1. Actualiza `schema.prisma`.
-2. Genera migración y cliente.
-3. Sincroniza `docs/database.dbml` y `docs/ER-database.md`.
-4. Documenta los cambios brevemente en este archivo (sección "Historial") si afecta contratos.
+## 9. Estado frente al roadmap
+- El modelo ya soporta catálogo, carrito autenticado, órdenes, direcciones, reviews y RBAC.
+- El mayor gap no está en el esquema sino en las capas superiores del flujo de carrito, checkout y admin.
 
-## 10. Historial de cambios
-- **Mar 2026:** Base inicial con usuarios, catálogo, carritos, órdenes, direcciones y reseñas.
-
-Documenta aquí cualquier alteración futura (tablas, enums, columnas) para dar visibilidad a colaboradores/agents.
+## 10. Historial
+- Marzo 2026: modelo base del MVP con usuarios, catálogo, carrito, órdenes, direcciones y reviews.
+- 09 de abril de 2026: documentación alineada con el estado real del esquema y del dominio de carrito.

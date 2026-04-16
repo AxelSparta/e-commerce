@@ -1,93 +1,70 @@
-# 🚀 AXL Forge - Roadmap Estratégico
+# AXL Forge - Roadmap Estratégico
 
-Este documento detalla la visión, el progreso actual y los próximos pasos para el desarrollo de **AXL Forge**, un e-commerce de componentes de PC de alto rendimiento.
+Este documento resume el estado real del proyecto y los siguientes slices recomendados para avanzar el MVP sin abrir demasiados frentes en paralelo.
 
----
+## Estado del proyecto al 09 de abril de 2026
 
-## 📅 Estado del Proyecto (Marzo 2026)
 | Módulo | Estado | Notas |
 | --- | --- | --- |
-| **Infraestructura** | ✅ Completado | Next.js 16, Prisma (Neon), Tailwind 4, Biome. |
-| **Autenticación** | ✅ Completado | Clerk + Webhooks para sincronización de DB. |
-| **Perfil de Usuario** | ✅ Completado | Gestión de direcciones y datos básicos. |
-| **Catálogo Base** | 🟡 En Progreso | Lista de productos funcional; filtros/detalle pendientes. |
-| **Carrito** | 🟡 En Progreso | Lógica en DB lista; UI y flujo de usuario pendientes. |
-| **Checkout & Pagos** | 🔴 Pendiente | Sin integración de pasarela ni flujo de orden. |
-| **Dashboard Admin** | 🔴 Pendiente | CRUD de productos y gestión de órdenes. |
-| **PC Builder** | 🔴 Pendiente | Característica diferencial (Fase 4). |
+| Infraestructura | Completado | Next.js 16, Prisma + Neon, Tailwind 4, Biome. |
+| Autenticación | Completado | Clerk, webhook y RBAC en middleware. |
+| Perfil de usuario | Completado | Perfil básico y CRUD de direcciones funcional. |
+| Catálogo base | Parcialmente completado | Listado, búsqueda, filtros y detalle por slug ya existen. |
+| Carrito | En progreso | Persistencia autenticada y alta de ítems listas; falta experiencia completa. |
+| Checkout y pagos | Pendiente | Sin flujo transaccional ni Stripe. |
+| Dashboard admin | Pendiente | Ruta protegida, pero sin CRUD real. |
+| PC Builder | Pendiente | No iniciado. |
 
----
+## Objetivos de ingeniería
+1. Mantener el flujo `Action -> Service -> Repository -> Prisma`.
+2. Priorizar Server Components para lecturas y acciones server-side para mutaciones.
+3. Sostener RBAC estricto en servidor.
+4. Entregar slices verticales pequeñas que acerquen el MVP a una compra real.
 
-## 🎯 Objetivos de Ingeniería
-1.  **Arquitectura Limpia:** Mantener el flujo `Action -> Service -> Repository -> Prisma`.
-2.  **Rendimiento:** Maximizar el uso de React Server Components (RSC) y el nuevo React Compiler.
-3.  **Seguridad:** RBAC estricto (Admin vs User) validado en el servidor.
-4.  **UX Premium:** Animaciones fluidas, feedback instantáneo (Toasts) y diseño minimalista.
+## Fase 1 - Cerrar el core comercial
 
----
+### Ya resuelto
+- Auth con Clerk y sincronización de usuarios.
+- Gestión de perfil y direcciones.
+- Página de catálogo con búsqueda y filtros.
+- Página de detalle de producto por `slug`.
 
-## 🛠 Fase 1: Consolidación del Core (Actual)
-*Enfoque: Terminar las funcionalidades esenciales para que el sitio sea navegable y usable.*
+### Siguiente slice recomendado
+- [ ] **Cart V1 autenticado**
+- [ ] Obtener el carrito del usuario y renderizarlo en un drawer accesible desde el navbar.
+- [ ] Implementar acciones para incrementar cantidad, decrementar cantidad y eliminar ítems.
+- [ ] Mostrar contador real de ítems en navegación.
+- [ ] Conectar los botones "Añadir" y "Añadir al carrito" existentes a la acción real y feedback con toast.
 
-- [x] **Auth & User Sync:** Clerk integrado con `/api/webhooks/clerk` para persistencia en Neon.
-- [x] **Profile management:** CRUD de direcciones y edición de datos de usuario.
-- [ ] **Catalog V1.1:**
-    - [ ] Implementar filtros funcionales (Categoría, Precio) en `product.service`.
-    - [ ] Página de Detalle de Producto (`/products/[slug]`) con carrusel de imágenes y especificaciones.
-    - [ ] Buscador global en el Navbar.
-- [ ] **Cart V1.0:**
-    - [ ] Drawer/Modal de carrito accesible desde el Navbar.
-    - [ ] Acciones para: Incrementar/Decrementar cantidad, Eliminar ítem.
-    - [ ] Soporte para carrito de invitados (Guest Cart) usando localStorage y sincronización post-login.
+### Después de eso
+- [ ] **Guest cart básico**
+- [ ] Persistencia local para invitados.
+- [ ] Estrategia de fusión post-login.
 
----
+## Fase 2 - Checkout y órdenes
+- [ ] Selección de dirección usando las direcciones del perfil.
+- [ ] Resumen de orden con subtotales.
+- [ ] Integración con Stripe en modo test.
+- [ ] Creación de `Order` y `OrderItem` al confirmar pago.
+- [ ] Pantalla "Mis pedidos" en perfil.
 
-## 💳 Fase 2: Transaccionalidad & Checkout
-*Enfoque: Permitir que los usuarios realicen compras reales.*
+## Fase 3 - Operaciones admin
+- [ ] Dashboard con métricas básicas.
+- [ ] CRUD de productos.
+- [ ] Gestión de órdenes y transición de estados.
 
-- [ ] **Flujo de Checkout:**
-    - [ ] Selección de dirección de envío (integrado con `AddressList`).
-    - [ ] Resumen de orden y cálculo de impuestos/envío.
-    - [ ] Integración con **Stripe** (Modo Test) para procesamiento de pagos.
-- [ ] **Gestión de Órdenes:**
-    - [ ] Creación de `Order` y `OrderItem` tras pago exitoso.
-    - [ ] Pantalla "Mis Pedidos" en el perfil de usuario.
-    - [ ] Envío de correos de confirmación (vía Resend/React Email).
+## Fase 4 - Diferenciación
+- [ ] PC Builder.
+- [ ] SEO técnico y optimización adicional.
+- [ ] Reviews completas y moderación.
 
----
+## Backlog técnico
+- [ ] Configurar Vitest para servicios.
+- [ ] Configurar Playwright para happy paths clave.
+- [ ] CI básica para `pnpm lint` y `pnpm build`.
+- [ ] Normalizar textos pendientes en español y revisar accesibilidad del navbar/cart.
 
-## 🛡 Fase 3: Operaciones & Admin
-*Enfoque: Herramientas para que el equipo gestione la tienda.*
+## Criterio de priorización actual
+El cuello de botella del MVP ya no está en catálogo o perfil. El siguiente paso con mejor relación impacto/esfuerzo es completar el carrito autenticado end-to-end, porque desbloquea checkout, hace útil la navegación existente y aprovecha el modelo de datos que ya está listo.
 
-- [ ] **Admin Dashboard:**
-    - [ ] Panel de control con métricas rápidas (Ventas totales, Órdenes pendientes).
-    - [ ] **Catálogo CRUD:** Interfaz para crear/editar productos, subir imágenes (vía Uploadthing) y gestionar stock.
-    - [ ] **Gestión de Órdenes:** Cambiar estados (`PENDING` -> `PAID` -> `SHIPPED`).
-- [ ] **Reviews & Social:**
-    - [ ] Sistema de reseñas con estrellas y comentarios en la página de producto.
-    - [ ] Moderación de reseñas desde el panel admin.
-
----
-
-## 🖥 Fase 4: Especialización (PC Builder)
-*Enfoque: Diferenciación en el mercado.*
-
-- [ ] **PC Builder Tool:**
-    - [ ] Wizard paso a paso: CPU -> Placa Base -> RAM -> etc.
-    - [ ] Lógica de compatibilidad (ej: Socket CPU vs Socket Motherboard).
-    - [ ] Botón "Añadir toda la build al carrito".
-- [ ] **Optimización SEO & Performance:**
-    - [ ] Generación de Metadata dinámica para productos.
-    - [ ] Sitemap automático y optimización de imágenes (Next/Image).
-
----
-
-## 📈 Backlog Técnico & Calidad
-- [ ] **Testing:** Configurar Vitest para lógica de servicios y Playwright para el flujo de checkout.
-- [ ] **CI/CD:** Pipeline en GitHub Actions para validación de tipos, linting (`biome check`) y builds.
-- [ ] **I18n:** Soporte multi-idioma (ES/EN).
-- [ ] **Dark/Light Mode:** Refinar tokens OKLCH para una experiencia visual coherente.
-
----
-
-*Última actualización: 07 de marzo, 2026*
+_Última actualización: 09 de abril de 2026_

@@ -15,13 +15,21 @@ export class UserRepository {
     });
   }
 
-  async create(data: { clerkId: string; email: string; name?: string; role?: Role }) {
+  async create(data: {
+    clerkId: string;
+    email: string;
+    name?: string;
+    role?: Role;
+  }) {
     return prisma.user.create({
       data,
     });
   }
 
-  async update(clerkId: string, data: { email?: string; name?: string; role?: Role }) {
+  async update(
+    clerkId: string,
+    data: { email?: string; name?: string; role?: Role },
+  ) {
     return prisma.user.update({
       where: { clerkId },
       data,
