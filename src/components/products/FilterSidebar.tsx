@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronUp, Filter, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Filter, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -30,6 +30,12 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(true);
   const [minPrice, setMinPrice] = useState(currentMinPrice);
   const [maxPrice, setMaxPrice] = useState(currentMaxPrice);
+  const [searchTerm, setSearchTerm] = useState(currentSearch || "");
+
+  // Sincronizar el término de búsqueda con los cambios en la URL (ej. desde el Navbar)
+  useEffect(() => {
+    setSearchTerm(currentSearch || "");
+  }, [currentSearch]);
 
   const handlePriceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,10 +50,18 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
     router.push(`/products?${params.toString()}`);
   };
 
+  const handleClearSearch = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("search");
+    router.push(`/products?${params.toString()}`);
+    setSearchTerm("");
+  };
+
   const clearFilters = () => {
     router.push("/products");
     setMinPrice("");
     setMaxPrice("");
+    setSearchTerm("");
   };
 
   return (
@@ -63,10 +77,11 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
             currentMaxPrice ||
             currentSearch) && (
             <button
+              type="button"
               onClick={clearFilters}
               className="text-[10px] uppercase font-bold text-principal hover:underline bg-transparent border-none cursor-pointer"
             >
-              Limpiar
+              Limpiar Filtros
             </button>
           )}
         </div>
@@ -75,9 +90,45 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
         <Separator className="mb-6" />
 
         <div className="space-y-8">
+          {/* Search Input */}
+          <div>
+            <h4 className="font-bold text-xs uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-principal" />
+              Búsqueda
+            </h4>
+            <div className="relative group">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-principal transition-colors" />
+              <Input
+                type="text"
+                placeholder="Buscar componentes..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  const params = new URLSearchParams(searchParams.toString());
+                  if (e.target.value) params.set("search", e.target.value);
+                  else params.delete("search");
+                  router.push(`/products?${params.toString()}`, {
+                    scroll: false,
+                  });
+                }}
+                className="pl-10 pr-10 h-10 bg-muted/30 border-border/50 focus:border-principal/50 transition-colors"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 hover:bg-muted rounded-md transition-colors text-muted-foreground hover:text-principal"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* Categories */}
           <div>
             <button
+              type="button"
               onClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
               className="w-full flex items-center justify-between font-bold text-xs uppercase tracking-widest text-muted-foreground mb-4 group hover:text-foreground transition-colors"
             >
@@ -166,22 +217,21 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
 
           {/* Search Term Display */}
           {currentSearch && (
-            <div className="p-3 bg-muted/50 rounded-xl border border-dashed border-border flex items-center justify-between">
+            <div className="p-3 bg-principal/5 rounded-xl border border-principal/20 flex items-center justify-between animate-in fade-in zoom-in duration-200">
               <div className="overflow-hidden">
-                <p className="text-[10px] uppercase font-bold text-muted-foreground mb-0.5">
+                <p className="text-[10px] uppercase font-bold text-principal/60 mb-0.5">
                   Buscando
                 </p>
                 <p className="text-sm font-bold truncate">"{currentSearch}"</p>
               </div>
-              <Link
-                href={`/products?${new URLSearchParams({
-                  ...Object.fromEntries(searchParams.entries()),
-                  search: "",
-                }).toString()}`}
-                className="p-1 hover:bg-white rounded-md transition-colors"
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="p-1 hover:bg-principal/10 rounded-md transition-colors text-principal"
+                title="Limpiar búsqueda"
               >
-                <ChevronDown className="w-4 h-4 text-muted-foreground rotate-45" />
-              </Link>
+                <X className="w-4 h-4" />
+              </button>
             </div>
           )}
         </div>
