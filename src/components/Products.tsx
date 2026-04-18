@@ -23,7 +23,7 @@ export async function Products({ filters }: ProductsProps) {
   }
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-8">
       {products.map((product) => (
         <ProductCard key={product.id} product={product as any} />
       ))}
