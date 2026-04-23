@@ -2,17 +2,25 @@
 
 import { Menu, Search, ShoppingCart, User, X, UserCog } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ControllerLogo } from "@/components/icons/Controller";
 import { ModeToggle } from "@/components/ModeToggle";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { SignedIn, SignedOut, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { CartDrawer } from "./cart/CartDrawer";
+import { useCart } from "@/hooks/use-cart";
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const { cartCount } = useCart();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,7 +29,6 @@ export function Navbar() {
     const params = new URLSearchParams(searchParams.toString());
     params.set("search", searchTerm);
     router.push(`/products?${params.toString()}`);
-    setSearchTerm("");
     setIsMobileMenuOpen(false);
   };
 
@@ -80,40 +87,52 @@ export function Navbar() {
             <div className="flex items-center gap-1 sm:gap-2">
               <ModeToggle />
 
-              <SignedOut>
-                <SignInButton mode="modal">
-                  <button
-                    type="button"
-                    className="text-xs sm:text-sm font-medium px-3 sm:px-4 py-2 rounded-full bg-principal text-white hover:bg-principal/90 transition-colors whitespace-nowrap"
-                  >
-                    <span className="hidden min-[450px]:inline">
-                      Iniciar sesión
-                    </span>
-                    <span className="min-[450px]:hidden">Entrar</span>
-                  </button>
-                </SignInButton>
-              </SignedOut>
+              {isMounted ? (
+                <>
+                  <SignedOut>
+                    <SignInButton mode="modal">
+                      <button
+                        type="button"
+                        className="text-xs sm:text-sm font-medium px-3 sm:px-4 py-2 rounded-full bg-principal text-white hover:bg-principal/90 transition-colors whitespace-nowrap"
+                      >
+                        <span className="hidden min-[450px]:inline">
+                          Iniciar sesión
+                        </span>
+                        <span className="min-[450px]:hidden">Entrar</span>
+                      </button>
+                    </SignInButton>
+                  </SignedOut>
 
-              <button
-                type="button"
-                className="p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground relative"
-                aria-label="Carrito de compras"
-              >
-                <ShoppingCart className="w-5 h-5" />
-                <span className="absolute top-0 -right-1 bg-primary text-primary-foreground text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full ring-2 ring-background">
-                  0
-                </span>
-              </button>
-              <SignedIn>
-                <Link
-                  href="/profile"
-                  className="p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground"
-                  title="Mi Perfil"
-                >
-                  <UserCog className="w-5 h-5" />
-                </Link>
-                <UserButton />
-              </SignedIn>
+                  <CartDrawer>
+                    <button
+                      type="button"
+                      className="p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground relative"
+                      aria-label="Carrito de compras"
+                    >
+                      <ShoppingCart className="w-5 h-5" />
+                      {cartCount > 0 && (
+                        <span className="absolute top-0 -right-1 bg-principal text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full ring-2 ring-background">
+                          {cartCount}
+                        </span>
+                      )}
+                    </button>
+                  </CartDrawer>
+
+                  <SignedIn>
+                    <Link
+                      href="/profile"
+                      className="p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground"
+                      title="Mi Perfil"
+                    >
+                      <UserCog className="w-5 h-5" />
+                    </Link>
+                    <UserButton />
+                  </SignedIn>
+                </>
+              ) : (
+                <div className="w-24" /> // Placeholder to avoid excessive layout shift
+              )}
+
               <button
                 type="button"
                 className="lg:hidden p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground"
@@ -161,16 +180,18 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <SignedIn>
-              <Link
-                href="/profile"
-                className="px-4 py-3 text-sm font-medium rounded-md hover:bg-secondary hover:text-primary transition-colors flex items-center gap-2"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <User className="w-4 h-4" />
-                Mi Perfil
-              </Link>
-            </SignedIn>
+            {isMounted && (
+              <SignedIn>
+                <Link
+                  href="/profile"
+                  className="px-4 py-3 text-sm font-medium rounded-md hover:bg-secondary hover:text-primary transition-colors flex items-center gap-2"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <User className="w-4 h-4" />
+                  Mi Perfil
+                </Link>
+              </SignedIn>
+            )}
           </nav>
         </div>
       </div>

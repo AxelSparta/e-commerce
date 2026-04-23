@@ -38,6 +38,10 @@ export const productRepository = {
           orderBy: { position: "asc" },
         },
         category: true,
+        variants: true,
+        reviews: {
+          include: { user: true },
+        },
       },
       orderBy: { createdAt: "desc" },
     });

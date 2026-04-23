@@ -7,15 +7,10 @@ import { ChevronDown, ChevronUp, Filter, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-
-interface Category {
-  id: string;
-  name: string;
-  slug: string;
-}
+import type { CategoryPlain } from "@/types/prisma";
 
 interface FilterSidebarProps {
-  categories: Category[];
+  categories: CategoryPlain[];
 }
 
 export function FilterSidebar({ categories }: FilterSidebarProps) {
@@ -36,6 +31,19 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
   useEffect(() => {
     setSearchTerm(currentSearch || "");
   }, [currentSearch]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams(searchParams.toString());
+    
+    if (searchTerm.trim()) {
+      params.set("search", searchTerm.trim());
+    } else {
+      params.delete("search");
+    }
+    
+    router.push(`/products?${params.toString()}`, { scroll: false });
+  };
 
   const handlePriceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,21 +104,13 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
               <span className="w-1.5 h-1.5 rounded-full bg-principal" />
               Búsqueda
             </h4>
-            <div className="relative group">
+            <form onSubmit={handleSearchSubmit} className="relative group">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4 group-focus-within:text-principal transition-colors" />
               <Input
                 type="text"
                 placeholder="Buscar componentes..."
                 value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  const params = new URLSearchParams(searchParams.toString());
-                  if (e.target.value) params.set("search", e.target.value);
-                  else params.delete("search");
-                  router.push(`/products?${params.toString()}`, {
-                    scroll: false,
-                  });
-                }}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 pr-10 h-10 bg-muted/30 border-border/50 focus:border-principal/50 transition-colors"
               />
               {searchTerm && (
@@ -122,7 +122,7 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
-            </div>
+            </form>
           </div>
 
           {/* Categories */}

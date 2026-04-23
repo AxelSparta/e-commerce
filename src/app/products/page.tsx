@@ -2,6 +2,7 @@ import { categoryService } from "@/services/category.service";
 import { Products } from "@/components/Products";
 import { FilterSidebar } from "@/components/products/FilterSidebar";
 import type { ProductFilters } from "@/repositories/product.repository";
+import type { CategoryPlain } from "@/types/prisma";
 
 interface ProductsPageProps {
   searchParams: Promise<{
@@ -16,7 +17,14 @@ export default async function ProductsPage({
   searchParams,
 }: ProductsPageProps) {
   const params = await searchParams;
-  const categories = await categoryService.getCategories();
+  const categoriesRaw = await categoryService.getCategories();
+  
+  // Transform to plain objects for serializability (remove Dates, Decimals, etc)
+  const categories: CategoryPlain[] = categoriesRaw.map(cat => ({
+    id: cat.id,
+    name: cat.name,
+    slug: cat.slug,
+  }));
 
   const filters: ProductFilters = {
     category: params.category,

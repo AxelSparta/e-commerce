@@ -1,6 +1,7 @@
 import { productService } from "@/services/product.service";
 import type { ProductFilters } from "@/repositories/product.repository";
 import { ProductCard } from "./ProductCard";
+import type { SerializedProductWithImages } from "@/types/prisma";
 
 interface ProductsProps {
   filters?: ProductFilters;
@@ -25,7 +26,17 @@ export async function Products({ filters }: ProductsProps) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-8">
       {products.map((product) => (
-        <ProductCard key={product.id} product={product as any} />
+        <ProductCard 
+          key={product.id} 
+          product={{
+            ...product,
+            price: Number(product.price),
+            variants: product.variants.map(v => ({
+              ...v,
+              price: v.price ? Number(v.price) : null
+            }))
+          } as SerializedProductWithImages} 
+        />
       ))}
     </div>
   );

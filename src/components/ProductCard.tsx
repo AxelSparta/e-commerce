@@ -1,72 +1,76 @@
-import Image from "next/image";
-import Link from "next/link";
-import type { ProductWithImages } from "@/types/Product.type";
-import { ShoppingCart, Eye } from "lucide-react";
-import { Button } from "./ui/button";
+import Image from 'next/image'
+import Link from 'next/link'
+import type { SerializedProductWithImages } from '@/types/prisma'
+import { ShoppingCart, Eye } from 'lucide-react'
+import { Button } from './ui/button'
+import { AddToCartButton } from './products/AddToCartButton'
 
-export function ProductCard({ product }: { product: ProductWithImages }) {
+export function ProductCard({ product }: { product: SerializedProductWithImages }) {
   return (
-    <div className="group bg-card border border-border/50 rounded-2xl overflow-hidden hover:shadow-2xl hover:border-principal/30 transition-all duration-300 flex flex-col">
+    <div className='group bg-card border border-border/50 rounded-2xl overflow-hidden hover:shadow-2xl hover:border-principal/30 transition-all duration-300 flex flex-col'>
       {/* Image Container */}
-      <div className="relative aspect-square overflow-hidden bg-muted">
+      <div className='relative aspect-square overflow-hidden bg-muted'>
         <Image
-          src={product.images[0]?.imageUrl || "/placeholder.jpg"}
+          src={product.images[0]?.imageUrl || '/placeholder.jpg'}
           unoptimized
           alt={product.name}
           fill
-          className="object-cover transition-transform duration-500 group-hover:scale-110"
+          className='object-cover transition-transform duration-500 group-hover:scale-110'
         />
-        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+        <div className='absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3'>
           <Link href={`/products/${product.slug}`}>
             <Button
-              size="icon"
-              variant="secondary"
-              className="rounded-full shadow-lg"
+              size='icon'
+              variant='secondary'
+              className='rounded-full shadow-lg'
             >
-              <Eye className="w-4 h-4" />
+              <Eye className='w-4 h-4' />
             </Button>
           </Link>
-          <Button
-            size="icon"
-            className="bg-principal hover:bg-principal/90 rounded-full shadow-lg"
-          >
-            <ShoppingCart className="w-4 h-4" />
-          </Button>
+          <AddToCartButton
+            productId={product.id}
+            disabled={product.stock <= 0}
+            variant='secondary'
+            size='icon'
+            showText={false}
+            className='rounded-full shadow-lg'
+          />
         </div>
       </div>
 
       {/* Content */}
-      <div className="p-5 flex-1 flex flex-col">
-        <div className="mb-2">
+      <div className='p-5 flex-1 flex flex-col'>
+        <div className='mb-2'>
           <Link
             href={`/products/${product.slug}`}
-            className="hover:text-principal transition-colors"
+            className='hover:text-principal transition-colors'
           >
-            <h2 className="text-base font-bold line-clamp-2 leading-tight h-10">
+            <h2 className='text-base font-bold line-clamp-2 leading-tight h-10'>
               {product.name}
             </h2>
           </Link>
         </div>
 
-        <div className="mt-auto pt-4 flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-xs text-muted-foreground line-through">
+        <div className='mt-auto pt-4 flex items-center justify-between'>
+          <div className='flex flex-col'>
+            <span className='text-xs text-muted-foreground line-through'>
               $ {(Number(product.price) * 1.2).toFixed(2)}
             </span>
-            <span className="text-xl font-black text-principal">
-              ${Number(product.price).toLocaleString("es-ES")}
+            <span className='text-xl font-black text-principal'>
+              ${Number(product.price).toLocaleString('es-ES')}
             </span>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-full border-principal/20 hover:bg-principal hover:text-white transition-all"
-          >
-            Añadir
-          </Button>
+          <AddToCartButton
+            productId={product.id}
+            disabled={product.stock <= 0}
+            variant='outline'
+            size='sm'
+            showText={false}
+            className='rounded-full border-principal/20 hover:bg-principal hover:text-white transition-all'
+          />
         </div>
       </div>
     </div>
-  );
+  )
 }

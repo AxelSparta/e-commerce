@@ -27,12 +27,22 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     notFound();
   }
 
+  // Ensure plain object for serializability
+  const serializedProduct = {
+    ...product,
+    price: Number(product.price),
+    variants: product.variants.map(v => ({
+      ...v,
+      price: v.price ? Number(v.price) : null
+    }))
+  };
+
   const mainImage =
-    product.images.find((img) => img.isMain) || product.images[0];
-  const reviewsCount = product.reviews.length;
+    serializedProduct.images.find((img) => img.isMain) || serializedProduct.images[0];
+  const reviewsCount = serializedProduct.reviews.length;
   const averageRating =
     reviewsCount > 0
-      ? product.reviews.reduce((acc, rev) => acc + rev.rating, 0) / reviewsCount
+      ? serializedProduct.reviews.reduce((acc, rev) => acc + rev.rating, 0) / reviewsCount
       : 0;
 
   return (
@@ -44,7 +54,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <div className="aspect-square relative rounded-2xl overflow-hidden bg-white border border-border shadow-sm group">
               <Image
                 src={mainImage?.imageUrl || "/next.svg"}
-                alt={product.name}
+                alt={serializedProduct.name}
                 fill
                 priority
                 unoptimized
@@ -53,16 +63,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </div>
 
             {/* Thumbnails */}
-            {product.images.length > 1 && (
+            {serializedProduct.images.length > 1 && (
               <div className="grid grid-cols-4 sm:grid-cols-5 gap-4">
-                {product.images.map((image) => (
+                {serializedProduct.images.map((image) => (
                   <div
                     key={image.id}
                     className={`aspect-square relative rounded-xl overflow-hidden bg-white border cursor-pointer hover:border-principal transition-all ${image.isMain ? "border-principal ring-2 ring-principal/10" : "border-border"}`}
                   >
                     <Image
                       src={image.imageUrl}
-                      alt={product.name}
+                      alt={serializedProduct.name}
                       fill
                       unoptimized
                       className="object-contain p-2"
@@ -76,17 +86,17 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           {/* Info Section */}
           <div className="flex flex-col">
             <div className="mb-6">
-              {product.category && (
+              {serializedProduct.category && (
                 <Badge
                   variant="secondary"
                   className="mb-4 rounded-full px-3 py-1 text-xs font-medium"
                 >
-                  {product.category.name}
+                  {serializedProduct.category.name}
                 </Badge>
               )}
 
               <h1 className="text-3xl lg:text-4xl font-bold tracking-tight mb-3">
-                {product.name}
+                {serializedProduct.name}
               </h1>
 
               <div className="flex items-center gap-4 mb-6">
@@ -111,25 +121,25 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
               <div className="mb-6">
                 <span className="text-4xl font-bold tracking-tight text-principal">
-                  ${Number(product.price).toLocaleString("es-ES")}
+                  ${serializedProduct.price.toLocaleString("es-ES")}
                 </span>
               </div>
 
               <p className="text-muted-foreground text-lg leading-relaxed mb-8">
-                {product.description ||
+                {serializedProduct.description ||
                   "Sin descripción disponible para este producto."}
               </p>
             </div>
 
             <div className="space-y-6 mb-8">
               {/* Variants */}
-              {product.variants && product.variants.length > 0 && (
+              {serializedProduct.variants && serializedProduct.variants.length > 0 && (
                 <div className="space-y-3">
                   <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     Opciones disponibles
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {product.variants.map((variant) => (
+                    {serializedProduct.variants.map((variant) => (
                       <Button
                         key={variant.id}
                         variant="outline"
@@ -138,7 +148,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                       >
                         {variant.name}
                         {variant.price &&
-                          ` (+$${Number(variant.price).toLocaleString("es-ES")})`}
+                          ` (+$${variant.price.toLocaleString("es-ES")})`}
                       </Button>
                     ))}
                   </div>
@@ -147,10 +157,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
               {/* Stock Status */}
               <div className="flex items-center gap-2">
-                {product.stock > 0 ? (
+                {serializedProduct.stock > 0 ? (
                   <div className="flex items-center gap-1.5 text-green-600 bg-green-50 px-3 py-1 rounded-full text-sm font-medium border border-green-100">
                     <CheckCircle2 className="w-4 h-4" />
-                    En stock ({product.stock} unidades)
+                    En stock ({serializedProduct.stock} unidades)
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5 text-red-600 bg-red-50 px-3 py-1 rounded-full text-sm font-medium border border-red-100">
@@ -163,8 +173,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
             <div className="flex items-center gap-3 mb-10">
               <AddToCartButton
-                productId={product.id}
-                disabled={product.stock <= 0}
+                productId={serializedProduct.id}
+                disabled={serializedProduct.stock <= 0}
               />
               <Button
                 size="lg"
