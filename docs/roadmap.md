@@ -9,8 +9,8 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 | Infraestructura | Completado | Next.js 16, Prisma + Neon, Tailwind 4, Biome. |
 | Autenticación | Completado | Clerk, webhook y RBAC en middleware. |
 | Perfil de usuario | Completado | Perfil básico y CRUD de direcciones funcional. |
-| Catálogo base | Parcialmente completado | Listado, búsqueda, filtros y detalle por slug ya existen. |
-| Carrito | En progreso | Persistencia autenticada y alta de ítems listas; falta experiencia completa. |
+| Catálogo base | Completado | Listado, búsqueda (Enter-only), filtros y detalle por slug funcional. |
+| Carrito | Completado | Carrito V1 autenticado con persistencia en DB, contador en tiempo real y UI fluida. |
 | Checkout y pagos | Pendiente | Sin flujo transaccional ni Stripe. |
 | Dashboard admin | Pendiente | Ruta protegida, pero sin CRUD real. |
 | PC Builder | Pendiente | No iniciado. |
@@ -21,29 +21,19 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 3. Sostener RBAC estricto en servidor.
 4. Entregar slices verticales pequeñas que acerquen el MVP a una compra real.
 
-## Fase 1 - Cerrar el core comercial
+## Fase 1 - Cerrar el core comercial (Completada)
 
 ### Ya resuelto
 - Auth con Clerk y sincronización de usuarios.
 - Gestión de perfil y direcciones.
-- Página de catálogo con búsqueda y filtros.
-- Página de detalle de producto por `slug`.
-
-### Siguiente slice recomendado
-- [ ] **Cart V1 autenticado**
-- [ ] Obtener el carrito del usuario y renderizarlo en un drawer accesible desde el navbar.
-- [ ] Implementar acciones para incrementar cantidad, decrementar cantidad y eliminar ítems.
-- [ ] Mostrar contador real de ítems en navegación.
-- [ ] Conectar los botones "Añadir" y "Añadir al carrito" existentes a la acción real y feedback con toast.
-
-### Después de eso
-- [ ] **Guest cart básico**
-- [ ] Persistencia local para invitados.
-- [ ] Estrategia de fusión post-login.
+- Página de catálogo con búsqueda optimizada y filtros sin bugs de estado.
+- Página de detalle de producto por `slug` con variantes tipadas.
+- **Cart V1 autenticado**: Sincronización con DB, drawer lateral, gestión de cantidades y feedback visual.
+- **Limpieza técnica**: Tipado estricto extraído de Prisma y resolución de errores de hidratación/serialización.
 
 ## Fase 2 - Checkout y órdenes
 - [ ] Selección de dirección usando las direcciones del perfil.
-- [ ] Resumen de orden con subtotales.
+- [ ] Resumen de orden con subtotales (con soporte para Decimals ya normalizados).
 - [ ] Integración con Stripe en modo test.
 - [ ] Creación de `Order` y `OrderItem` al confirmar pago.
 - [ ] Pantalla "Mis pedidos" en perfil.

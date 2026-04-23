@@ -4,6 +4,7 @@ import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import type { ComponentProps } from "react";
 import { ClerkProvider } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
+import { CartProvider } from "@/hooks/use-cart";
 
 export function ThemeProvider({
   children,
@@ -11,7 +12,11 @@ export function ThemeProvider({
 }: ComponentProps<typeof NextThemesProvider>) {
   return (
     <NextThemesProvider {...props}>
-      <ClerkWithTheme>{children}</ClerkWithTheme>
+      <ClerkWithTheme>
+        <CartProvider>
+          {children}
+        </CartProvider>
+      </ClerkWithTheme>
     </NextThemesProvider>
   );
 }
