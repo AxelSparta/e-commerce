@@ -58,6 +58,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         toast.error(result.error || "Algo salió mal");
       }
     } catch (error) {
+      console.error("Error updating profile:", error);
       toast.error("Error al actualizar el perfil");
     } finally {
       setIsLoading(false);

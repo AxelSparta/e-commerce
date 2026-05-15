@@ -75,7 +75,7 @@
 ├── lib/
 │   ├── prisma.ts
 │   ├── clerk.ts
-│   ├── stripe.ts
+│   ├── mercadopago.ts
 │   ├── utils.ts
 │   └── validations/
 │

@@ -42,17 +42,26 @@ export default async function ProfilePage() {
               </p>
             </div>
 
-            {isAdmin && (
+            <div className="flex items-center gap-2 shrink-0">
               <Button
                 asChild
-                className="bg-principal hover:bg-principal/90 shrink-0"
+                variant="outline"
+                className="rounded-xl border-border/50"
               >
-                <Link href="/dashboard" className="flex items-center gap-2">
-                  <LayoutDashboard className="h-4 w-4" />
-                  Panel de Control
-                </Link>
+                <Link href="/profile/orders">Mis Pedidos</Link>
               </Button>
-            )}
+              {isAdmin && (
+                <Button
+                  asChild
+                  className="bg-principal hover:bg-principal/90 rounded-xl"
+                >
+                  <Link href="/dashboard" className="flex items-center gap-2">
+                    <LayoutDashboard className="h-4 w-4" />
+                    Panel de Control
+                  </Link>
+                </Button>
+              )}
+            </div>
           </div>
 
           <div className="grid gap-8">

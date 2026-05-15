@@ -5,7 +5,12 @@ export const cartService = {
     return cartRepository.getCart(userId);
   },
 
-  async addToCart(userId: string, productId: string, variantId?: string, quantity: number = 1) {
+  async addToCart(
+    userId: string,
+    productId: string,
+    variantId?: string,
+    quantity: number = 1,
+  ) {
     return cartRepository.addItem(userId, productId, variantId, quantity);
   },
 

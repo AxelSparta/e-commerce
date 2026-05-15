@@ -112,7 +112,7 @@ Este archivo es la fuente de verdad para cualquier persona, humana o agente, que
 ## 19. MVP objetivo
 1. Catálogo completo con filtros funcionales y página de detalle sólida.
 2. Carrito usable con drawer, mutaciones completas y persistencia para usuario autenticado.
-3. Checkout con Stripe en test mode, selección de dirección y creación de órdenes.
+3. Checkout con Mercado Pago en sandbox mode, selección de dirección y creación de órdenes.
 4. Perfil con historial básico de órdenes y gestión de direcciones.
 5. Admin básico para CRUD de productos.
 
@@ -139,4 +139,4 @@ Este archivo es la fuente de verdad para cualquier persona, humana o agente, que
 - Este manual es el contrato operativo.
 - Los mensajes de commit deben ser orientados a la acción: `feat: ...`, `fix: ...`, `docs: ...`.
 
-_Última actualización: 09 de abril de 2026_
+_Última actualización: 26 de abril de 2026_

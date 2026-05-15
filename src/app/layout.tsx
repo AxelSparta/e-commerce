@@ -5,6 +5,8 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { Suspense } from "react";
 import "./globals.css";
+import { ClerkProvider } from "@clerk/nextjs";
+import { CartProvider } from "@/hooks/use-cart";
 
 import { Inter, JetBrains_Mono } from "next/font/google";
 
@@ -34,21 +36,25 @@ export default function RootLayout({
       <body
         className={`${jetBrainsMono.className} ${inter.variable} antialiased flex flex-col min-h-screen`}
       >
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <Suspense
-            fallback={<div className="h-16 border-b border-border/40" />}
+        <ClerkProvider>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
           >
-            <Navbar />
-          </Suspense>
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <Toaster />
-        </ThemeProvider>
+            <CartProvider>
+              <Suspense
+                fallback={<div className="h-16 border-b border-border/40" />}
+              >
+                <Navbar />
+              </Suspense>
+              <main className="flex-1">{children}</main>
+              <Footer />
+              <Toaster />
+            </CartProvider>
+          </ThemeProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

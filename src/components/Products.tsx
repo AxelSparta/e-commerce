@@ -26,16 +26,9 @@ export async function Products({ filters }: ProductsProps) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-8">
       {products.map((product) => (
-        <ProductCard 
-          key={product.id} 
-          product={{
-            ...product,
-            price: Number(product.price),
-            variants: product.variants.map(v => ({
-              ...v,
-              price: v.price ? Number(v.price) : null
-            }))
-          } as SerializedProductWithImages} 
+        <ProductCard
+          key={product.id}
+          product={product as SerializedProductWithImages}
         />
       ))}
     </div>

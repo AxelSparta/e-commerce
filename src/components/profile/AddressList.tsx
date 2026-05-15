@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Plus, Pencil, Trash2, MapPin, AlertTriangle } from "lucide-react";
-import { Address } from "@/generated/prisma/client";
+import type { Address } from "@/generated/prisma/client";
 import { AddressDialog } from "./AddressDialog";
 import { deleteUserAddress } from "@/actions/user.actions";
 import { toast } from "sonner";
@@ -62,6 +62,7 @@ export function AddressList({ addresses }: AddressListProps) {
         toast.error("Error al eliminar la dirección");
       }
     } catch (error) {
+      console.error("Error deleting address:", error);
       toast.error("Algo salió mal");
     } finally {
       setIsDeleting(false);
@@ -105,15 +106,20 @@ export function AddressList({ addresses }: AddressListProps) {
                 <div className="space-y-1">
                   <div className="flex items-start justify-between">
                     <p className="font-semibold text-sm">
-                      {address.city}, {address.country}
+                      {address.street} {address.number}
                     </p>
                     <MapPin className="h-4 w-4 text-muted-foreground group-hover:text-principal transition-colors" />
                   </div>
                   <div className="text-sm text-muted-foreground space-y-0.5">
-                    <p>{address.street}</p>
                     <p>
+                      {address.apartment ? `${address.apartment}, ` : ""}
                       {address.city}, {address.state} {address.postalCode}
                     </p>
+                    {address.additionalInfo && (
+                      <p className="text-xs text-muted-foreground/80 italic">
+                        {address.additionalInfo}
+                      </p>
+                    )}
                   </div>
                 </div>
 

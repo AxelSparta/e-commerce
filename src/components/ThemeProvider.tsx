@@ -1,36 +1,20 @@
 "use client";
 
-import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
-import type { ComponentProps } from "react";
-import { ClerkProvider } from "@clerk/nextjs";
-import { dark } from "@clerk/themes";
-import { CartProvider } from "@/hooks/use-cart";
+import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { useEffect, useState } from "react";
 
 export function ThemeProvider({
   children,
   ...props
-}: ComponentProps<typeof NextThemesProvider>) {
+}: React.ComponentProps<typeof NextThemesProvider>) {
+  // Prevent hydration mismatch by rendering children only on the client
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   return (
     <NextThemesProvider {...props}>
-      <ClerkWithTheme>
-        <CartProvider>
-          {children}
-        </CartProvider>
-      </ClerkWithTheme>
+      {/* Render children only after mount to avoid SSR/CSR mismatch */}
+      {mounted ? children : null}
     </NextThemesProvider>
-  );
-}
-
-function ClerkWithTheme({ children }: { children: React.ReactNode }) {
-  const { resolvedTheme } = useTheme();
-
-  return (
-    <ClerkProvider
-      appearance={{
-        baseTheme: resolvedTheme === "dark" ? dark : undefined,
-      }}
-    >
-      {children}
-    </ClerkProvider>
   );
 }

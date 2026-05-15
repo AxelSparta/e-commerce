@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { userService } from "@/services/user.service";
 import { addressService } from "@/services/address.service";
-import { Address } from "@/generated/prisma/client";
+import type { Address } from "@/generated/prisma/client";
 
 export async function updateUserProfile(data: { name: string }) {
   const { userId } = await auth();
@@ -35,6 +35,7 @@ export async function addUserAddress(
   try {
     await addressService.addAddress(userId, data);
     revalidatePath("/profile");
+    revalidatePath("/checkout");
     return { success: true };
   } catch (error) {
     console.error("Error al agregar la dirección:", error);
@@ -55,6 +56,7 @@ export async function updateUserAddress(
   try {
     await addressService.updateAddress(userId, addressId, data);
     revalidatePath("/profile");
+    revalidatePath("/checkout");
     return { success: true };
   } catch (error) {
     console.error("Error al actualizar la dirección:", error);
@@ -72,6 +74,7 @@ export async function deleteUserAddress(addressId: string) {
   try {
     await addressService.deleteAddress(userId, addressId);
     revalidatePath("/profile");
+    revalidatePath("/checkout");
     return { success: true };
   } catch (error) {
     console.error("Error al eliminar la dirección:", error);

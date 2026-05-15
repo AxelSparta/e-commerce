@@ -12,7 +12,7 @@ export const cartRepository = {
 
   async getCart(clerkId: string) {
     const userId = await this.getUserIdByClerkId(clerkId);
-    
+
     return prisma.cart.findUnique({
       where: { userId },
       include: {
@@ -20,20 +20,25 @@ export const cartRepository = {
           include: {
             product: {
               include: {
-                images: true
-              }
+                images: true,
+              },
             },
-            variant: true
+            variant: true,
           },
           orderBy: {
-            id: 'asc'
-          }
-        }
-      }
+            id: "asc",
+          },
+        },
+      },
     });
   },
 
-  async addItem(clerkId: string, productId: string, variantId?: string, quantity: number = 1) {
+  async addItem(
+    clerkId: string,
+    productId: string,
+    variantId?: string,
+    quantity: number = 1,
+  ) {
     const userId = await this.getUserIdByClerkId(clerkId);
 
     let cart = await prisma.cart.findUnique({
@@ -73,7 +78,7 @@ export const cartRepository = {
 
   async updateQuantity(clerkId: string, itemId: string, quantity: number) {
     const userId = await this.getUserIdByClerkId(clerkId);
-    
+
     const cart = await prisma.cart.findUnique({
       where: { userId },
     });
@@ -85,9 +90,9 @@ export const cartRepository = {
     }
 
     return prisma.cartItem.update({
-      where: { 
+      where: {
         id: itemId,
-        cartId: cart.id 
+        cartId: cart.id,
       },
       data: { quantity },
     });
@@ -95,7 +100,7 @@ export const cartRepository = {
 
   async removeItem(clerkId: string, itemId: string) {
     const userId = await this.getUserIdByClerkId(clerkId);
-    
+
     const cart = await prisma.cart.findUnique({
       where: { userId },
     });
@@ -103,16 +108,16 @@ export const cartRepository = {
     if (!cart) throw new Error("Cart not found");
 
     return prisma.cartItem.delete({
-      where: { 
+      where: {
         id: itemId,
-        cartId: cart.id
+        cartId: cart.id,
       },
     });
   },
 
   async clearCart(clerkId: string) {
     const userId = await this.getUserIdByClerkId(clerkId);
-    
+
     const cart = await prisma.cart.findUnique({
       where: { userId },
     });
@@ -122,5 +127,5 @@ export const cartRepository = {
     return prisma.cartItem.deleteMany({
       where: { cartId: cart.id },
     });
-  }
+  },
 };
