@@ -23,6 +23,8 @@ export async function POST(req: Request) {
       return new NextResponse("Order not found", { status: 404 });
     }
 
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
     // Mercado Pago Preference
     const result = await preference.create({
       body: {
@@ -38,12 +40,12 @@ export async function POST(req: Request) {
           order_id: orderId,
         },
         back_urls: {
-          success: `${process.env.NEXT_PUBLIC_APP_URL}/checkout/success`,
-          failure: `${process.env.NEXT_PUBLIC_APP_URL}/checkout`,
-          pending: `${process.env.NEXT_PUBLIC_APP_URL}/checkout`,
+          success: `${baseUrl}/checkout/success`,
+          failure: `${baseUrl}/checkout`,
+          pending: `${baseUrl}/checkout`,
         },
         auto_return: "approved",
-        notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/mercadopago`,
+        notification_url: `${baseUrl}/api/webhooks/mercadopago`,
       },
     });
 

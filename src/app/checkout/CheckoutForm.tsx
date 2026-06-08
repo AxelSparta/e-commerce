@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { initMercadoPago } from "@mercadopago/sdk-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SerializedCartWithItems } from "@/types/prisma";
@@ -10,10 +9,6 @@ import { AddressDialog } from "@/components/profile/AddressDialog";
 import { MapPin, CheckCircle2, ShoppingBag, Plus } from "lucide-react";
 import { PaymentForm } from "./PaymentForm";
 import Image from "next/image";
-
-if (process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY) {
-  initMercadoPago(process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY);
-}
 
 interface CheckoutFormProps {
   cart: SerializedCartWithItems;
@@ -168,7 +163,7 @@ export function CheckoutForm({ cart, initialAddresses }: CheckoutFormProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+            <div className="space-y-4 max-h-100 overflow-y-auto pr-2 custom-scrollbar">
               {cart.items.map((item) => (
                 <div key={item.id} className="flex gap-4">
                   <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-muted border border-border/50 shrink-0">

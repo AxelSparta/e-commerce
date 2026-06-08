@@ -32,7 +32,12 @@ export class OrderRepository {
         },
       },
       include: {
-        items: true,
+        items: {
+          include: {
+            product: true,
+            variant: true,
+          },
+        },
       },
     });
   }

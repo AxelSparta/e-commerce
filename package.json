@@ -14,7 +14,6 @@
     "@clerk/nextjs": "^6.37.4",
     "@clerk/themes": "^2.4.55",
     "@hookform/resolvers": "^3.9.1",
-    "@mercadopago/sdk-react": "^1.0.7",
     "@prisma/adapter-neon": "^7.4.0",
     "@prisma/client": "^7.4.0",
     "class-variance-authority": "^0.7.1",

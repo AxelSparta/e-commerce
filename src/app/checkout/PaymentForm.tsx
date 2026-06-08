@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Wallet } from "@mercadopago/sdk-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { createCheckoutPreferenceAction } from "@/actions/order.actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { createOrderAction } from "@/actions/order.actions";
 import { toast } from "sonner";
-import { Loader2, ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Loader2 } from "lucide-react";
 
 interface PaymentFormProps {
   addressId: string;
@@ -14,58 +13,29 @@ interface PaymentFormProps {
 }
 
 export function PaymentForm({ addressId, onBack }: PaymentFormProps) {
-  const [preferenceId, setPreferenceId] = useState<string | null>(null);
-  const [isInitializing, setIsInitializing] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  useEffect(() => {
-    async function initializePayment() {
-      try {
-        // 1. Create order in PENDING state
-        const orderResponse = await createOrderAction(addressId);
-        if (!orderResponse.success || !orderResponse.order) {
-          throw new Error(orderResponse.error || "Error al crear la orden");
-        }
+  const handlePay = async () => {
+    setIsProcessing(true);
 
-        // 2. Get Mercado Pago Preference ID
-        const response = await fetch("/api/checkout/preference", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId: orderResponse.order.id }),
-        });
+    try {
+      const result = await createCheckoutPreferenceAction(addressId);
 
-        if (!response.ok) {
-          throw new Error("Error al inicializar el pago");
-        }
-
-        const data = await response.json();
-        setPreferenceId(data.preferenceId);
-      } catch (error: unknown) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "Error al inicializar el pago",
+      console.log("Checkout preference result:", result);
+      if (!result.success || !result.initPoint) {
+        throw new Error(
+          result.error || "Error al crear la preferencia de pago",
         );
-        onBack();
-      } finally {
-        setIsInitializing(false);
       }
+
+      window.location.href = result.initPoint;
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Error al procesar el pago",
+      );
+      setIsProcessing(false);
     }
-
-    initializePayment();
-  }, [addressId, onBack]);
-
-  if (isInitializing) {
-    return (
-      <Card className="border-border/50 shadow-lg shadow-black/5">
-        <CardContent className="flex flex-col items-center justify-center py-20 gap-4">
-          <Loader2 className="w-10 h-10 animate-spin text-principal" />
-          <p className="text-muted-foreground animate-pulse">
-            Iniciando plataforma de pago segura...
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  };
 
   return (
     <Card className="border-border/50 shadow-lg shadow-black/5">
@@ -78,26 +48,28 @@ export function PaymentForm({ addressId, onBack }: PaymentFormProps) {
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
-          {preferenceId ? (
-            <div className="flex flex-col gap-4">
-              <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
-                <p className="text-sm text-center text-muted-foreground mb-4">
-                  Haz clic en el botón de abajo para completar tu pago de forma
-                  segura con Mercado Pago.
-                </p>
-                <Wallet
-                  initialization={{ preferenceId }}
-                  customization={{ valueProp: "practicality" }}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="text-center py-10">
-              <p className="text-destructive">
-                Error al cargar el método de pago.
-              </p>
-            </div>
-          )}
+          <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
+            <p className="text-sm text-muted-foreground mb-4">
+              Serás redirigido a Mercado Pago para completar tu compra de forma
+              segura. Podés pagar con tarjeta, transferencia o dinero en cuenta.
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            className="w-full rounded-xl h-12 font-bold"
+            onClick={handlePay}
+            disabled={isProcessing}
+          >
+            {isProcessing ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                PROCESANDO...
+              </>
+            ) : (
+              "IR A MERCADO PAGO"
+            )}
+          </Button>
 
           <div className="flex gap-4 pt-4 border-t border-border/50">
             <Button
@@ -105,6 +77,7 @@ export function PaymentForm({ addressId, onBack }: PaymentFormProps) {
               variant="outline"
               className="w-full rounded-xl h-12"
               onClick={onBack}
+              disabled={isProcessing}
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               VOLVER A ENVÍO
