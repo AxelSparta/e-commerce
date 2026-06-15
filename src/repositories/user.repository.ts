@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Role } from "@/generated/prisma/client";
+import type { Role } from "@/generated/prisma/client";
 
 export class UserRepository {
   async findByClerkId(clerkId: string) {

@@ -35,13 +35,13 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams(searchParams.toString());
-    
+
     if (searchTerm.trim()) {
       params.set("search", searchTerm.trim());
     } else {
       params.delete("search");
     }
-    
+
     router.push(`/products?${params.toString()}`, { scroll: false });
   };
 

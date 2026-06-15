@@ -148,11 +148,15 @@ model Order {
   user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
   userId      String?
 
+  address     Address?     @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  addressId   String?
+
   items       OrderItem[]
 
   createdAt   DateTime     @default(now())
 
   @@index([userId])
+  @@index([addressId])
 }
 
 model OrderItem {
@@ -173,15 +177,19 @@ model OrderItem {
 }
 
 model Address {
-  id         String   @id @default(uuid())
-  street     String
-  city       String
-  state      String?
-  postalCode String?
-  country    String
+  id             String   @id @default(uuid())
+  street         String
+  number         String?
+  apartment      String?
+  city           String
+  state          String?
+  postalCode     String?
+  additionalInfo String?
 
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId     String
+
+  orders     Order[]
 
   createdAt  DateTime @default(now())
 

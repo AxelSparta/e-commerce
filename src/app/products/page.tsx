@@ -18,9 +18,9 @@ export default async function ProductsPage({
 }: ProductsPageProps) {
   const params = await searchParams;
   const categoriesRaw = await categoryService.getCategories();
-  
+
   // Transform to plain objects for serializability (remove Dates, Decimals, etc)
-  const categories: CategoryPlain[] = categoriesRaw.map(cat => ({
+  const categories: CategoryPlain[] = categoriesRaw.map((cat) => ({
     id: cat.id,
     name: cat.name,
     slug: cat.slug,

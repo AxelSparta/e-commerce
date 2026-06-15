@@ -2,141 +2,105 @@
 
 Este archivo es la fuente de verdad para cualquier persona, humana o agente, que trabaje en el código. Síguelo antes de introducir nuevas convenciones.
 
-## 1. Datos rápidos
-- Next.js 16 App Router con React Server Components por defecto y React Compiler activado en `next.config.ts`.
-- Runtime: Node 20 LTS+ con `pnpm` como único gestor de paquetes admitido.
-- Estilizado: Tailwind CSS 4 + shadcn/ui + tokens OKLCH personalizados en `src/app/globals.css`.
-- Autenticación: Clerk con `auth()` server-side, middleware en `src/proxy.ts` y webhook en `/api/webhooks/clerk`.
-- ORM: Prisma sobre Neon PostgreSQL, cliente generado en `src/generated/prisma` y expuesto desde `src/lib/prisma.ts` mediante `PrismaNeon`.
+## Stack y comandos
+- Next.js 16 App Router + React Server Components + React Compiler (`next.config.ts`).
+- Runtime: Node 20 LTS+ con `pnpm` como único gestor.
+- Estilos: Tailwind CSS 4 + shadcn/ui + tokens OKLCH en `src/app/globals.css`.
+- Auth: Clerk con `auth()` server-side, middleware en `src/proxy.ts`, webhook en `/api/webhooks/clerk`.
+- DB: Prisma 7.4 sobre Neon PostgreSQL, cliente en `src/generated/prisma`, expuesto desde `src/lib/prisma.ts` vía `PrismaNeon`.
+- Pagos: Mercado Pago SDK (`@mercadopago/sdk-react` + `mercadopago`) en sandbox.
+- Lint/Format: Biome 2.2 (2 espacios, comillas dobles).
 
-## 2. Configuración del entorno
-- Copia `.env` a `.env.local` y completa los secretos sin subirlos al repositorio.
-- Variables base: `DATABASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` y URLs de redirección de Clerk.
-- Instala dependencias con `pnpm install`.
-- Tras editar el esquema Prisma, ejecuta `pnpm prisma generate`.
-- La semilla se ejecuta con `pnpm tsx src/prisma/seed.ts` y requiere acceso válido a Neon.
+### Comandos
+```bash
+pnpm install          # instalar dependencias
+pnpm dev              # dev server (webpack)
+pnpm dev:turbo        # dev server (turbopack)
+pnpm build            # build producción
+pnpm lint             # biome check
+pnpm format           # biome format --write
+pnpm prisma generate  # tras editar schema
+pnpm prisma migrate dev --name <msg>  # nueva migración
+pnpm tsx src/prisma/seed.ts  # seed (requiere Neon)
+```
 
-## 3. Comandos principales
-- `pnpm dev` - servidor de desarrollo.
-- `pnpm build` - build de producción.
-- `pnpm start` - sirve `.next`.
-- `pnpm lint` - `biome check`.
-- `pnpm format` - `biome format --write`.
-- `pnpm tsc --noEmit` - chequeo manual de tipos.
+## Arquitectura y flujo de datos
+```
+src/
+  app/            Rutas: (auth), (store), (dashboard), /products, /profile, /checkout, /api
+  actions/        Server Actions (cart, order, user)
+  services/       Reglas de negocio (address, cart, category, order, product, user)
+  repositories/   Acceso a Prisma exclusivamente (6 repos)
+  components/     UI compartida: ui/, profile/, products/, icons/
+  lib/            Singletons (prisma.ts) y utilidades
+  prisma/         schema.prisma, migrations/, seed.ts
+  proxy.ts        Middleware Clerk + RBAC
+  generated/      Prisma Client (no editar)
+  hooks/          use-cart.tsx, use-debounce.ts
+  store/, features/  # reservados, hoy vacíos
+```
 
-## 4. Pruebas y expectativas
-- No hay suite automatizada configurada hoy.
-- Si agregas unit tests, usa Vitest.
-- Si agregas pruebas de navegador, usa Playwright.
-- Documenta siempre los pasos de QA manual relevantes en cada entrega.
+**Flujo obligatorio:**
+- Mutaciones: UI → Server Action → Service → Repository → Prisma → `revalidatePath`
+- Lecturas (páginas server): Server Component → Service → Repository → Prisma
+- **Nunca** llamar Prisma directamente desde componentes o acciones.
+- **Nunca** instanciar `PrismaClient` fuera de `src/lib/prisma.ts`.
+- Importar Prisma desde `@/lib/prisma`, nunca desde `.prisma/client`.
 
-## 5. Base de datos y Prisma
-- El esquema vive en `src/prisma/schema.prisma`.
-- Las migraciones viven en `src/prisma/migrations/`.
-- Usa `pnpm prisma migrate dev --name <mensaje>` para cambios locales de esquema.
-- Nunca instancies `PrismaClient` fuera de `src/lib/prisma.ts`.
-- Los repositorios importan desde `@/lib/prisma`, nunca desde `.prisma/client`.
+## Auth y RBAC
+- `auth()` de `@clerk/nextjs/server` para identidad server-side.
+- `src/proxy.ts` protege `/dashboard` → requiere rol `ADMIN`.
+- Roles: `USER` (default), `ADMIN` (enum en Prisma).
+- Webhook `/api/webhooks/clerk` sincroniza usuarios con tabla `User`.
+- Variables Clerk en `.env.local`: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET`, URLs de redirección.
 
-## 6. Estructura actual del código
-- `src/app` - rutas App Router: `(auth)`, `(store)`, `(dashboard)`, `/products`, `/profile`, `/test` y `/api`.
-- `src/actions` - server actions para perfil y carrito.
-- `src/services` - lógica de negocio y validaciones.
-- `src/repositories` - acceso a Prisma exclusivamente.
-- `src/components` - UI compartida, `ui`, `profile`, `products` e `icons`.
-- `src/lib` - singletons y utilidades.
-- `src/types` - tipos derivados o compartidos.
-- `src/generated` - cliente Prisma generado.
-- `src/store`, `src/hooks`, `src/features` - reservados para crecimiento futuro; hoy casi sin uso.
+## Base de datos
+- Schema: `src/prisma/schema.prisma`
+- Modelos: `User`, `Category` (jerárquico), `Product`, `ProductImage`, `ProductVariant`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Address`, `Review`
+- Enums: `Role` (USER/ADMIN), `OrderStatus` (PENDING/PAID/SHIPPED/CANCELLED)
+- Migraciones: `src/prisma/migrations/`
 
-## 7. Contrato de flujo de datos
-- No llames Prisma ni APIs externas directamente desde componentes.
-- Flujo estándar para mutaciones: UI -> Server Action -> Service -> Repository -> Prisma.
-- Flujo estándar para lecturas en páginas server: Server Component -> Service -> Repository -> Prisma.
+## UI y estilo
+- Extender Tailwind sólo vía `@theme` en `globals.css`.
+- Usar `cn` para clases condicionales.
+- Fuentes: Inter + JetBrains Mono vía `next/font`.
+- Iconos: `lucide-react`.
+- Feedback UI: `sonner`.
+- Textos visibles en español.
 
-## 8. Autenticación y RBAC
-- Usa `auth()` de `@clerk/nextjs/server` para identificar al usuario actual.
-- `src/proxy.ts` protege `/dashboard` y sólo permite acceso a usuarios con rol `ADMIN`.
-- Los roles viven en la tabla `User` y se sincronizan desde Clerk en `userService.syncUser`.
-
-## 9. Sistema de UI y estilo
-- Extiende Tailwind 4 sólo mediante `@theme` en `globals.css`.
-- Mantén la línea visual actual: gradientes, tokens OKLCH y textos deliberadamente en español.
-- Usa `cn` para clases condicionales.
-- Fuentes principales: Inter y JetBrains Mono vía `next/font`.
-
-## 10. Estilo de código y formato
-- Biome es obligatorio: 2 espacios, comillas dobles y formato consistente.
-- Orden de imports: nativos -> terceros -> `@/` -> relativos.
-- Prefiere `import type` cuando aplique.
-- Archivos y carpetas en kebab-case; componentes en PascalCase; acciones en camelCase.
-
-## 11. Manejo de errores
-- Los servicios deben lanzar `Error` con mensajes claros.
-- Las server actions deben envolver mutaciones en `try/catch` y devolver objetos `{ success, data?, error? }` cuando el flujo lo requiera.
-- Registra fallos con `console.error` sin exponer secretos.
-- Muestra feedback en UI con `sonner`.
-
-## 12. Componentes cliente y formularios
+## Convenciones de código
 - `"use client"` sólo cuando se necesiten hooks, estado o APIs del navegador.
 - Formularios: React Hook Form + Zod.
-- Deshabilita CTAs durante mutaciones con estados `isLoading` o equivalentes.
+- Imports: nativos → terceros → `@/` → relativos. Usar `import type` cuando aplique.
+- Naming: archivos/carpetas en kebab-case, componentes PascalCase, acciones camelCase.
+- Server actions deben devolver `{ success, data?, error? }` con `try/catch`.
+- Lanzar `Error` con mensajes claros desde servicios.
+- `console.info` para eventos, `console.error` para fallos. Nunca loguear secretos.
 
-## 13. Datos y caché
-- Prioriza Server Components para lecturas.
-- Usa `revalidatePath` tras mutaciones.
-- Si un fetch no debe cachearse, declara `cache: "no-store"` o la estrategia correspondiente.
+## Caché y rendimiento
+- Priorizar Server Components para lecturas.
+- `revalidatePath` tras mutaciones.
+- `cache: "no-store"` cuando no deba cachearse.
+- Evitar patrones incompatibles con React Compiler.
+- Next.js 16 Cache Components y PPR activados.
 
-## 14. Accesibilidad y UX
-- Mantén navegación coherente para usuarios autenticados y anónimos.
-- Conserva animaciones suaves y consistentes.
-- Todo texto visible nuevo debe escribirse en español salvo que haya una razón clara para no hacerlo.
+## Testing
+- No hay suite automatizada configurada.
+- Si agregás unit tests → Vitest. Si agregás E2E → Playwright.
+- Documentar pasos de QA manual en cada entrega.
 
-## 15. Imágenes y activos
-- Los patrones remotos permitidos viven en `next.config.ts`.
-- Activos locales en `public/`.
-- Iconografía principal con `lucide-react`.
+## Desarrollo
+- Revisar `docs/roadmap.md` antes de elegir tarea (fase actual: optimización y auditoría).
+- Trabajar en slices verticales pequeñas.
+- Actualizar este archivo y `docs/` al cambiar arquitectura o modelo de datos.
+- Commits: `feat: ...`, `fix: ...`, `docs: ...`.
+- Pre-deploy: validar `pnpm lint` y `pnpm build`.
+- Nunca subir `.env`. Documentar nuevas variables en `.env.example`.
 
-## 16. Secretos y entorno
-- Nunca subas `.env`.
-- Toda nueva variable debe documentarse también en `.env.example` cuando ese archivo exista o se incorpore.
+## Docs de referencia
+- `docs/roadmap.md` - estado y próximas tareas
+- `docs/architecture.md` - arquitectura detallada
+- `docs/database.md`, `docs/ER-database.md` - modelo de datos
+- `docs/checkout-flow.md` - flujo de pago
 
-## 17. Rendimiento y despliegue
-- Evita patrones incompatibles con React Compiler.
-- Antes de desplegar, valida al menos `pnpm lint` y `pnpm build`.
-
-## 18. Reglas de desarrollo
-- Actualiza `AGENTS.md` y los archivos pertinentes de `docs/` cada vez que cambie la arquitectura, el modelo de datos o el roadmap.
-- Revisa `docs/roadmap.md` antes de elegir una nueva tarea.
-- Trabaja en rebanadas verticales pequeñas; no mezcles refactors amplios con features nuevas.
-
-## 19. MVP objetivo
-1. Catálogo completo con filtros funcionales y página de detalle sólida.
-2. Carrito usable con drawer, mutaciones completas y persistencia para usuario autenticado.
-3. Checkout con Stripe en test mode, selección de dirección y creación de órdenes.
-4. Perfil con historial básico de órdenes y gestión de direcciones.
-5. Admin básico para CRUD de productos.
-
-## 20. Routing y metadatos
-- Rutas principales actuales: `(auth)`, `(store)`, `(dashboard)`, `/products`, `/profile`.
-- Los metadatos SEO deben centralizarse en layouts y especializarse por ruta cuando aporte valor.
-
-## 21. Estado y modelado de datos
-- El estado cliente debe usarse sólo para UX y composición local.
-- `src/store` queda reservado para estados globales más complejos si se vuelve necesario.
-- Los enums de Prisma siguen siendo la fuente de verdad para roles y estados.
-
-## 22. Observabilidad y logs
-- Usa `console.info` para eventos relevantes y `console.error` para fallos.
-- Nunca loguees secretos, tokens ni payloads sensibles completos.
-
-## 23. QA manual mínimo
-- Probar auth.
-- Probar perfil y CRUD de direcciones.
-- Probar acceso y redirección de `/dashboard`.
-- Verificar responsive en store y profile.
-
-## 24. Colaboración con agentes
-- Este manual es el contrato operativo.
-- Los mensajes de commit deben ser orientados a la acción: `feat: ...`, `fix: ...`, `docs: ...`.
-
-_Última actualización: 09 de abril de 2026_
+_Última actualización: 17 de mayo de 2026_

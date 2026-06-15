@@ -31,18 +31,20 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const serializedProduct = {
     ...product,
     price: Number(product.price),
-    variants: product.variants.map(v => ({
+    variants: product.variants.map((v) => ({
       ...v,
-      price: v.price ? Number(v.price) : null
-    }))
+      price: v.price ? Number(v.price) : null,
+    })),
   };
 
   const mainImage =
-    serializedProduct.images.find((img) => img.isMain) || serializedProduct.images[0];
+    serializedProduct.images.find((img) => img.isMain) ||
+    serializedProduct.images[0];
   const reviewsCount = serializedProduct.reviews.length;
   const averageRating =
     reviewsCount > 0
-      ? serializedProduct.reviews.reduce((acc, rev) => acc + rev.rating, 0) / reviewsCount
+      ? serializedProduct.reviews.reduce((acc, rev) => acc + rev.rating, 0) /
+        reviewsCount
       : 0;
 
   return (
@@ -101,10 +103,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
               <div className="flex items-center gap-4 mb-6">
                 <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
+                  {[1, 2, 3, 4, 5].map((star) => (
                     <Star
-                      key={`star-avg-${i}`}
-                      className={`w-4 h-4 ${i < Math.round(averageRating) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`}
+                      key={`star-avg-${star}`}
+                      className={`w-4 h-4 ${star <= Math.round(averageRating) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30"}`}
                     />
                   ))}
                   <span className="text-sm font-medium ml-1">
@@ -133,27 +135,28 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
             <div className="space-y-6 mb-8">
               {/* Variants */}
-              {serializedProduct.variants && serializedProduct.variants.length > 0 && (
-                <div className="space-y-3">
-                  <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    Opciones disponibles
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {serializedProduct.variants.map((variant) => (
-                      <Button
-                        key={variant.id}
-                        variant="outline"
-                        size="sm"
-                        className="rounded-full"
-                      >
-                        {variant.name}
-                        {variant.price &&
-                          ` (+$${variant.price.toLocaleString("es-ES")})`}
-                      </Button>
-                    ))}
+              {serializedProduct.variants &&
+                serializedProduct.variants.length > 0 && (
+                  <div className="space-y-3">
+                    <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                      Opciones disponibles
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {serializedProduct.variants.map((variant) => (
+                        <Button
+                          key={variant.id}
+                          variant="outline"
+                          size="sm"
+                          className="rounded-full"
+                        >
+                          {variant.name}
+                          {variant.price &&
+                            ` (+$${variant.price.toLocaleString("es-ES")})`}
+                        </Button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
               {/* Stock Status */}
               <div className="flex items-center gap-2">
@@ -241,10 +244,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </h2>
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
+                  {[1, 2, 3, 4, 5].map((star) => (
                     <Star
-                      key={`star-summary-${i}`}
-                      className={`w-5 h-5 ${i < Math.round(averageRating) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`}
+                      key={`star-summary-${star}`}
+                      className={`w-5 h-5 ${star <= Math.round(averageRating) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`}
                     />
                   ))}
                 </div>
@@ -279,10 +282,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                       </div>
                     </div>
                     <div className="flex items-center gap-0.5">
-                      {[...Array(5)].map((_, i) => (
+                      {[1, 2, 3, 4, 5].map((star) => (
                         <Star
-                          key={`star-review-${review.id}-${i}`}
-                          className={`w-3 h-3 ${i < review.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`}
+                          key={`star-review-${review.id}-${star}`}
+                          className={`w-3 h-3 ${star <= review.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`}
                         />
                       ))}
                     </div>

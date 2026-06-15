@@ -27,11 +27,13 @@ import type { Address } from "@/generated/prisma/client";
 import { useEffect } from "react";
 
 const addressSchema = z.object({
-  street: z.string().min(5, "La dirección debe tener al menos 5 caracteres"),
+  street: z.string().min(5, "La calle debe tener al menos 5 caracteres"),
+  number: z.string().optional(),
+  apartment: z.string().optional(),
   city: z.string().min(2, "La ciudad debe tener al menos 2 caracteres"),
   state: z.string().optional(),
   postalCode: z.string().optional(),
-  country: z.string().min(2, "El país debe tener al menos 2 caracteres"),
+  additionalInfo: z.string().optional(),
 });
 
 interface AddressDialogProps {
@@ -49,10 +51,12 @@ export function AddressDialog({
     resolver: zodResolver(addressSchema),
     defaultValues: {
       street: "",
+      number: "",
+      apartment: "",
       city: "",
       state: "",
       postalCode: "",
-      country: "",
+      additionalInfo: "",
     },
   });
 
@@ -60,18 +64,22 @@ export function AddressDialog({
     if (address) {
       form.reset({
         street: address.street,
+        number: address.number || "",
+        apartment: address.apartment || "",
         city: address.city,
         state: address.state || "",
         postalCode: address.postalCode || "",
-        country: address.country,
+        additionalInfo: address.additionalInfo || "",
       });
     } else {
       form.reset({
         street: "",
+        number: "",
+        apartment: "",
         city: "",
         state: "",
         postalCode: "",
-        country: "",
+        additionalInfo: "",
       });
     }
   }, [address, form]);
@@ -87,7 +95,10 @@ export function AddressDialog({
           toast.error(result.error || "Error al actualizar la dirección");
         }
       } else {
-        const result = await addUserAddress(values as Address);
+        const result = await addUserAddress(
+          values as Omit<Address, "id" | "userId" | "createdAt">,
+        );
+        console.log(result);
         if (result.success) {
           toast.success("Dirección agregada");
           onOpenChange(false);
@@ -115,19 +126,64 @@ export function AddressDialog({
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="street"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Calle y Número</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Calle Falsa 123" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-3 gap-4">
+              <div className="col-span-2">
+                <FormField
+                  control={form.control}
+                  name="street"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Calle</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Calle Falsa" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="number"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Número</FormLabel>
+                    <FormControl>
+                      <Input placeholder="123" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="apartment"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Depto / Piso / Lote</FormLabel>
+                    <FormControl>
+                      <Input placeholder="2B" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="postalCode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Código Postal</FormLabel>
+                    <FormControl>
+                      <Input placeholder="12345" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -156,34 +212,22 @@ export function AddressDialog({
                 )}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="postalCode"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Código Postal</FormLabel>
-                    <FormControl>
-                      <Input placeholder="12345" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>País</FormLabel>
-                    <FormControl>
-                      <Input placeholder="País" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="additionalInfo"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Datos Adicionales</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Entre calles, color de casa, etc."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <DialogFooter>
               <Button
                 type="submit"

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ControllerLogo } from "@/components/icons/Controller";
 import { ModeToggle } from "@/components/ModeToggle";
-import { SignedIn, SignedOut, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { CartDrawer } from "./cart/CartDrawer";
 import { useCart } from "@/hooks/use-cart";
 

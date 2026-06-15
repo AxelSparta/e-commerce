@@ -3,49 +3,56 @@
 import { auth } from "@clerk/nextjs/server";
 import { cartService } from "@/services/cart.service";
 import { revalidatePath } from "next/cache";
+import type { SerializedCartWithItems } from "@/types/prisma";
 
-export async function getCartAction(): Promise<any> {
+export async function getCartAction(): Promise<SerializedCartWithItems | null> {
   const { userId } = await auth();
   if (!userId) return null;
 
   const cart = await cartService.getCart(userId);
   if (!cart) return null;
 
-  // Transform Decimals and dates to plain values for serialization
   return {
     ...cart,
-    createdAt: cart.createdAt.toISOString(),
-    items: cart.items.map(item => ({
+    items: cart.items.map((item) => ({
       ...item,
       product: {
         ...item.product,
         price: Number(item.product.price),
-        createdAt: item.product.createdAt.toISOString(),
-        updatedAt: item.product.updatedAt.toISOString(),
-        images: item.product.images.map(img => ({
-          ...img,
-          createdAt: img.createdAt.toISOString()
-        }))
       },
-      variant: item.variant ? {
-        ...item.variant,
-        price: item.variant.price ? Number(item.variant.price) : null
-      } : null
-    }))
+      variant: item.variant
+        ? {
+            ...item.variant,
+            price: item.variant.price ? Number(item.variant.price) : null,
+          }
+        : null,
+    })),
   };
 }
 
-export async function addToCartAction(productId: string, variantId?: string, quantity: number = 1) {
+export async function addToCartAction(
+  productId: string,
+  variantId?: string,
+  quantity: number = 1,
+): Promise<unknown> {
   const { userId } = await auth();
 
   if (!userId) throw new Error("Unauthorized");
 
-  const result = await cartService.addToCart(userId, productId, variantId, quantity);
+  const result = await cartService.addToCart(
+    userId,
+    productId,
+    variantId,
+    quantity,
+  );
   revalidatePath("/");
   return result;
 }
 
-export async function updateCartItemQuantityAction(itemId: string, quantity: number) {
+export async function updateCartItemQuantityAction(
+  itemId: string,
+  quantity: number,
+): Promise<unknown> {
   const { userId } = await auth();
 
   if (!userId) throw new Error("Unauthorized");
@@ -55,7 +62,7 @@ export async function updateCartItemQuantityAction(itemId: string, quantity: num
   return result;
 }
 
-export async function removeCartItemAction(itemId: string) {
+export async function removeCartItemAction(itemId: string): Promise<unknown> {
   const { userId } = await auth();
 
   if (!userId) throw new Error("Unauthorized");
@@ -65,7 +72,7 @@ export async function removeCartItemAction(itemId: string) {
   return result;
 }
 
-export async function clearCartAction() {
+export async function clearCartAction(): Promise<unknown> {
   const { userId } = await auth();
 
   if (!userId) throw new Error("Unauthorized");

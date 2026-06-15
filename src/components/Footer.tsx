@@ -9,10 +9,9 @@ import {
   MapPin,
   Phone,
 } from "lucide-react";
+import { FooterCopyright } from "./FooterCopyright";
 
 export function Footer() {
-  const currentYear = new Date().getFullYear();
-
   return (
     <footer className="bg-card border-t border-border/40 pt-16 pb-8">
       <div className="container mx-auto px-4 md:px-8">
@@ -192,7 +191,7 @@ export function Footer() {
         <div className="pt-8 border-t border-border/20 flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">
-              © {currentYear} AXL Forge. Todos los derechos reservados.
+              © <FooterCopyright /> AXL Forge. Todos los derechos reservados.
             </p>
             <p className="text-[10px] text-muted-foreground/50 font-mono">
               Construido con Next.js 16, Prisma & Clerk.

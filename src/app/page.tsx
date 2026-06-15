@@ -16,8 +16,9 @@ export default async function Home() {
           >
             <Image
               src="/assets/cpu.jpg"
-              alt="CPUs"
+              alt="Procesadores (CPUs)"
               fill
+              priority
               className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-blue-500/20 via-transparent to-transparent" />
@@ -30,8 +31,9 @@ export default async function Home() {
           >
             <Image
               src="/assets/gpu.jpg"
-              alt="CPUs"
+              alt="Tarjetas Gráficas (GPUs)"
               fill
+              priority
               className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-purple-500/20 via-transparent to-transparent" />
@@ -44,7 +46,7 @@ export default async function Home() {
           >
             <Image
               src="/assets/ram.jpg"
-              alt="CPUs"
+              alt="Memorias RAM"
               fill
               className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
@@ -58,7 +60,7 @@ export default async function Home() {
           >
             <Image
               src="/assets/storage.jpg"
-              alt="CPUs"
+              alt="Discos de Almacenamiento SSD/HDD"
               fill
               className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />
@@ -72,7 +74,7 @@ export default async function Home() {
           >
             <Image
               src="/assets/motherboard.jpg"
-              alt="CPUs"
+              alt="Placas Base (Motherboards)"
               fill
               className="object-cover absolute inset-0 top-0 left-0 -z-10 dark:brightness-50"
             />

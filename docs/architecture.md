@@ -27,8 +27,6 @@ src/
   proxy.ts        Middleware de Clerk + RBAC
 ```
 
-También existen `src/store`, `src/hooks` y `src/features`, pero actualmente no concentran lógica relevante del producto.
-
 ## 4. Flujo de datos actual
 ### Lecturas
 Server Component -> Service -> Repository -> Prisma

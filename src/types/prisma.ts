@@ -11,9 +11,12 @@ export type ProductWithImages = Prisma.ProductGetPayload<{
   };
 }>;
 
-export type SerializedProductWithImages = Omit<ProductWithImages, 'price' | 'variants'> & {
+export type SerializedProductWithImages = Omit<
+  ProductWithImages,
+  "price" | "variants"
+> & {
   price: number;
-  variants: (Omit<ProductWithImages['variants'][number], 'price'> & {
+  variants: (Omit<ProductWithImages["variants"][number], "price"> & {
     price: number | null;
   })[];
 };
@@ -33,14 +36,19 @@ export type CartWithItems = Prisma.CartGetPayload<{
   };
 }>;
 
-export type SerializedCartWithItems = Omit<CartWithItems, 'items'> & {
-  items: (Omit<CartWithItems['items'][number], 'product' | 'variant'> & {
-    product: Omit<CartWithItems['items'][number]['product'], 'price'> & {
+export type SerializedCartWithItems = Omit<CartWithItems, "items"> & {
+  items: (Omit<CartWithItems["items"][number], "product" | "variant"> & {
+    product: Omit<CartWithItems["items"][number]["product"], "price"> & {
       price: number;
     };
-    variant: (Omit<Exclude<CartWithItems['items'][number]['variant'], null>, 'price'> & {
-      price: number | null;
-    }) | null;
+    variant:
+      | (Omit<
+          Exclude<CartWithItems["items"][number]["variant"], null>,
+          "price"
+        > & {
+          price: number | null;
+        })
+      | null;
   })[];
 };
 
