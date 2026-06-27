@@ -21,6 +21,11 @@ export default async function CheckoutPage() {
     redirect("/products");
   }
 
+  const inactiveItems = cart.items.filter((item) => !item.product.isActive);
+  if (inactiveItems.length > 0) {
+    redirect("/cart?inactive=1");
+  }
+
   // Serialize cart for client component if needed (prisma Decimal objects are not serializable directly)
   const serializedCart = JSON.parse(
     JSON.stringify(cart),

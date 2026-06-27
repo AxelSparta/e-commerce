@@ -12,6 +12,18 @@ export class OrderService {
       throw new Error("Cart is empty");
     }
 
+    const inactiveProducts = cart.items.filter(
+      (item) => !item.product.isActive,
+    );
+    if (inactiveProducts.length > 0) {
+      const names = inactiveProducts
+        .map((item) => item.product.name)
+        .join(", ");
+      throw new Error(
+        `Los siguientes productos ya no están disponibles: ${names}. Eliminalos del carrito para continuar.`,
+      );
+    }
+
     const totalAmount = cart.items.reduce((acc, item) => {
       const price = item.variant?.price ?? item.product.price;
       return acc + Number(price) * item.quantity;

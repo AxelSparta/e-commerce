@@ -2,6 +2,23 @@ import { prisma } from "@/lib/prisma";
 import type { OrderStatus } from "@/generated/prisma/client";
 import type { Prisma } from "@/generated/prisma/client";
 
+export interface OrderMetrics {
+  totalOrders: number;
+  ordersByStatus: { status: OrderStatus; count: number }[];
+  totalRevenue: number;
+  ordersToday: number;
+  recentOrders: Array<{
+    id: string;
+    status: OrderStatus;
+    totalAmount: Prisma.Decimal;
+    createdAt: Date;
+    user: { name: string | null; email: string } | null;
+    items: Array<{
+      product: { name: string } | null;
+    }>;
+  }>;
+}
+
 export interface CreateOrderInput {
   userId: string;
   addressId: string;
@@ -88,6 +105,51 @@ export class OrderRepository {
         user: true,
       },
     });
+  }
+
+  async getMetrics(): Promise<OrderMetrics> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [ordersByStatus, revenueAgg, ordersToday, totalOrders, recentOrders] =
+      await prisma.$transaction(async (tx) => {
+        const statusGroup = await tx.order.groupBy({
+          by: ["status"],
+          _count: true,
+        });
+        const revenue = await tx.order.aggregate({
+          where: { status: { in: ["PAID", "SHIPPED"] } },
+          _sum: { totalAmount: true },
+        });
+        const todayCount = await tx.order.count({
+          where: { createdAt: { gte: today } },
+        });
+        const total = await tx.order.count();
+        const recent = await tx.order.findMany({
+          take: 5,
+          orderBy: { createdAt: "desc" },
+          include: {
+            user: { select: { name: true, email: true } },
+            items: {
+              take: 1,
+              include: { product: { select: { name: true } } },
+            },
+          },
+        });
+
+        return [statusGroup, revenue, todayCount, total, recent] as const;
+      });
+
+    return {
+      totalOrders,
+      ordersByStatus: ordersByStatus.map((g) => ({
+        status: g.status,
+        count: g._count,
+      })),
+      totalRevenue: Number(revenueAgg._sum.totalAmount ?? 0),
+      ordersToday,
+      recentOrders,
+    };
   }
 }
 

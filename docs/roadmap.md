@@ -55,10 +55,49 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
     - [ ] Sincronización robusta con Webhooks de Clerk.
     - [x] Estandarizar respuestas de Server Actions y serialización.
 
-## Fase 4 - Operaciones admin
-- [ ] Dashboard con métricas básicas.
-- [ ] CRUD de productos.
-- [ ] Gestión de órdenes y transición de estados.
+## Fase 4 - Operaciones admin (Pendiente)
+
+### Slicing vertical — 8 tareas ejecutables en orden
+
+#### 4.1 Layout del dashboard + navegación ✅
+- [x] Crear `(dashboard)/layout.tsx` con sidebar (Overview, Productos, Órdenes, Categorías, Usuarios) responsive.
+- [x] Sidebar con detección de ruta activa, versión mobile con overlay.
+- [x] El acceso admin ya existía desde perfil vía "Panel de Control".
+
+#### 4.2 Dashboard — métricas de overview ✅
+- [x] Agregar `getMetrics()` a `order.repository.ts` (total órdenes por status, revenue, órdenes recientes).
+- [x] Agregar `getCount()` a `product.repository.ts` y `user.repository.ts`.
+- [x] Crear `admin.service.ts` que orqueste las métricas.
+- [x] Renderizar dashboard page con cards de KPIs (órdenes hoy, revenue total, productos activos, usuarios).
+
+#### 4.3 CRUD de productos — capa de datos (repository + service) ✅
+- [x] Agregar `findById`, `create`, `update`, `toggleActive` a `product.repository.ts`.
+- [x] Agregar métodos correspondientes en `product.service.ts` (sin cache en mutaciones).
+- [x] Agregar `findBySlug` a `category.repository.ts` y exponerlo en `category.service.ts`.
+
+#### 4.4 CRUD de productos — server actions + UI ✅
+- [x] Crear `admin.products.actions.ts` con `createProductAction`, `updateProductAction`, `toggleProductAction`.
+- [x] Crear `src/app/(dashboard)/dashboard/productos/page.tsx` — tabla paginada con acciones.
+- [x] Crear formulario de producto (create/edit) con React Hook Form + Zod, subida de imágenes y variantes.
+
+#### 4.5 Gestión de órdenes — capa de datos (repository + service)
+- [ ] Agregar `findAll(filters)` con paginación a `order.repository.ts`.
+- [ ] Agregar `updateOrderStatus(orderId, status)` a `order.service.ts` (PENDING→CANCELLED, PAID→SHIPPED, PAID→CANCELLED).
+
+#### 4.6 Gestión de órdenes — server actions + UI
+- [ ] Crear `admin.orders.actions.ts` con `getOrdersAction`, `updateOrderStatusAction`.
+- [ ] Crear `src/app/(dashboard)/dashboard/ordenes/page.tsx` — tabla paginada con filtros por status.
+- [ ] Agregar botones de transición de estado con confirmación (`sonner` toast).
+
+#### 4.7 CRUD de categorías
+- [ ] Agregar `create`, `update`, `delete`, `findById` a `category.repository.ts` y `category.service.ts`.
+- [ ] Crear `admin.categories.actions.ts`.
+- [ ] Crear `src/app/(dashboard)/dashboard/categorias/page.tsx` — tabla + formulario inline o dialog.
+
+#### 4.8 Gestión de usuarios (admin)
+- [ ] Agregar `findAll()` a `user.repository.ts`.
+- [ ] Crear `admin.users.actions.ts` con `getUsersAction`.
+- [ ] Crear `src/app/(dashboard)/dashboard/usuarios/page.tsx` — tabla de usuarios (sin edición sensible).
 
 ## Fase 5 - Diferenciación
 - [ ] PC Builder.

@@ -36,6 +36,10 @@ export class UserRepository {
     });
   }
 
+  async getCount() {
+    return prisma.user.count();
+  }
+
   async delete(clerkId: string) {
     return prisma.user.delete({
       where: { clerkId },

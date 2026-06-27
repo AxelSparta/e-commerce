@@ -6,4 +6,11 @@ export const categoryRepository = {
       orderBy: { name: "asc" },
     });
   },
+
+  findBySlug(slug: string) {
+    return prisma.category.findUnique({
+      where: { slug },
+      include: { children: true },
+    });
+  },
 };

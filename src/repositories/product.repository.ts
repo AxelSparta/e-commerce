@@ -8,6 +8,39 @@ export interface ProductFilters {
   category?: string;
 }
 
+export interface CreateProductInput {
+  name: string;
+  slug: string;
+  description?: string;
+  price: number;
+  stock: number;
+  categoryId?: string;
+  images?: {
+    imageUrl: string;
+    altText?: string;
+    isMain?: boolean;
+    position?: number;
+  }[];
+  variants?: { name: string; price?: number; stock?: number }[];
+}
+
+export interface UpdateProductInput {
+  name?: string;
+  slug?: string;
+  description?: string;
+  price?: number;
+  stock?: number;
+  isActive?: boolean;
+  categoryId?: string | null;
+  images?: {
+    imageUrl: string;
+    altText?: string;
+    isMain?: boolean;
+    position?: number;
+  }[];
+  variants?: { name: string; price?: number; stock?: number }[];
+}
+
 export const productRepository = {
   findAll(filters: ProductFilters = {}) {
     const { minPrice, maxPrice, search, category } = filters;
@@ -47,9 +80,15 @@ export const productRepository = {
     });
   },
 
+  getCount(includeInactive = false) {
+    return prisma.product.count({
+      where: includeInactive ? {} : { isActive: true },
+    });
+  },
+
   findBySlug(slug: string) {
-    return prisma.product.findUnique({
-      where: { slug },
+    return prisma.product.findFirst({
+      where: { slug, isActive: true },
       include: {
         images: {
           orderBy: { position: "asc" },
@@ -61,6 +100,116 @@ export const productRepository = {
           orderBy: { createdAt: "desc" },
         },
       },
+    });
+  },
+
+  findById(id: string) {
+    return prisma.product.findUnique({
+      where: { id },
+      include: {
+        images: {
+          orderBy: { position: "asc" },
+        },
+        category: true,
+        variants: true,
+        reviews: {
+          include: { user: true },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    });
+  },
+
+  findAllAdmin(page = 1, pageSize = 10) {
+    const skip = (page - 1) * pageSize;
+    return Promise.all([
+      prisma.product.findMany({
+        skip,
+        take: pageSize,
+        include: {
+          images: {
+            where: { isMain: true },
+            take: 1,
+          },
+          category: { select: { name: true } },
+          _count: { select: { variants: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.product.count(),
+    ]);
+  },
+
+  create(data: CreateProductInput) {
+    const { images, variants, ...productData } = data;
+    return prisma.product.create({
+      data: {
+        ...productData,
+        price: productData.price,
+        images: images?.length ? { create: images } : undefined,
+        variants: variants?.length ? { create: variants } : undefined,
+      },
+      include: {
+        images: { orderBy: { position: "asc" } },
+        category: true,
+        variants: true,
+        reviews: {
+          include: { user: true },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    });
+  },
+
+  update(id: string, data: UpdateProductInput) {
+    const { images, variants, ...productData } = data;
+    return prisma.product.update({
+      where: { id },
+      data: {
+        ...productData,
+        price: productData.price,
+        ...(images !== undefined && {
+          images: {
+            deleteMany: {},
+            create: images,
+          },
+        }),
+        ...(variants !== undefined && {
+          variants: {
+            deleteMany: {},
+            create: variants,
+          },
+        }),
+      },
+      include: {
+        images: { orderBy: { position: "asc" } },
+        category: true,
+        variants: true,
+        reviews: {
+          include: { user: true },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    });
+  },
+
+  async isActive(id: string) {
+    const product = await prisma.product.findUnique({
+      where: { id },
+      select: { isActive: true },
+    });
+    return product?.isActive ?? false;
+  },
+
+  async toggleActive(id: string) {
+    const current = await prisma.product.findUniqueOrThrow({
+      where: { id },
+      select: { isActive: true },
+    });
+    return prisma.product.update({
+      where: { id },
+      data: { isActive: !current.isActive },
+      select: { isActive: true },
     });
   },
 };

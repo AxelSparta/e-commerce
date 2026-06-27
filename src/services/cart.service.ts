@@ -1,4 +1,5 @@
 import { cartRepository } from "@/repositories/cart.repository";
+import { productRepository } from "@/repositories/product.repository";
 
 export const cartService = {
   async getCart(userId: string) {
@@ -11,6 +12,11 @@ export const cartService = {
     variantId?: string,
     quantity: number = 1,
   ) {
+    const active = await productRepository.isActive(productId);
+    if (!active) {
+      throw new Error("Este producto no está disponible actualmente");
+    }
+
     return cartRepository.addItem(userId, productId, variantId, quantity);
   },
 

@@ -8,6 +8,7 @@ import {
   Minus,
   Loader2,
   ShoppingBag,
+  AlertTriangle,
 } from "lucide-react";
 import {
   Sheet,
@@ -26,6 +27,7 @@ import {
 import Image from "next/image";
 import { toast } from "sonner";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { useCart } from "@/hooks/use-cart";
 import type { SerializedCartWithItems } from "@/types/prisma";
 
@@ -109,7 +111,13 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
           ) : (cart?.items?.length ?? 0) > 0 ? (
             <div className="space-y-6">
               {cart?.items.map((item) => (
-                <div key={item.id} className="flex gap-4">
+                <div
+                  key={item.id}
+                  className={cn(
+                    "flex gap-4",
+                    !item.product.isActive && "opacity-60",
+                  )}
+                >
                   <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-muted border border-border/50 shrink-0">
                     <Image
                       src={
@@ -123,9 +131,20 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
                   </div>
                   <div className="flex-1 flex flex-col justify-between py-0.5">
                     <div>
-                      <h4 className="text-sm font-bold line-clamp-1">
-                        {item.product.name}
-                      </h4>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm font-bold line-clamp-1">
+                          {item.product.name}
+                        </h4>
+                        {!item.product.isActive && (
+                          <span
+                            className="inline-flex items-center gap-1 text-[10px] font-medium text-destructive bg-destructive/10 px-1.5 py-0.5 rounded shrink-0"
+                            title="Producto no disponible"
+                          >
+                            <AlertTriangle className="size-3" />
+                            No disponible
+                          </span>
+                        )}
+                      </div>
                       {item.variant && (
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {item.variant.name}
@@ -209,14 +228,34 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
               <p className="text-xs text-muted-foreground">
                 Impuestos y envío calculados en el checkout.
               </p>
+
+              {cart?.items.some((item) => !item.product.isActive) && (
+                <div className="flex items-start gap-2 text-xs text-destructive bg-destructive/10 p-3 rounded-lg">
+                  <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+                  <p>
+                    Hay productos que ya no están disponibles. Eliminalos del
+                    carrito para poder finalizar la compra.
+                  </p>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 gap-2">
-                <Button
-                  className="w-full rounded-xl bg-principal hover:bg-principal/90 font-bold h-12 shadow-lg shadow-principal/20"
-                  asChild
-                  onClick={() => setIsOpen(false)}
-                >
-                  <Link href="/checkout">FINALIZAR COMPRA</Link>
-                </Button>
+                {cart?.items.some((item) => !item.product.isActive) ? (
+                  <Button
+                    disabled
+                    className="w-full rounded-xl bg-principal font-bold h-12 opacity-50 cursor-not-allowed"
+                  >
+                    FINALIZAR COMPRA
+                  </Button>
+                ) : (
+                  <Button
+                    className="w-full rounded-xl bg-principal hover:bg-principal/90 font-bold h-12 shadow-lg shadow-principal/20"
+                    asChild
+                    onClick={() => setIsOpen(false)}
+                  >
+                    <Link href="/checkout">FINALIZAR COMPRA</Link>
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   className="w-full text-muted-foreground font-medium"
