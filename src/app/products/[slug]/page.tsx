@@ -54,14 +54,22 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           {/* Gallery Section */}
           <div className="space-y-6 w-full max-w-md mx-auto lg:mx-0">
             <div className="aspect-square relative rounded-2xl overflow-hidden bg-white border border-border shadow-sm group">
-              <Image
-                src={mainImage?.imageUrl || "/next.svg"}
-                alt={serializedProduct.name}
-                fill
-                priority
-                unoptimized
-                className="object-contain p-8 transition-transform duration-500 group-hover:scale-105"
-              />
+              {mainImage?.imageUrl ? (
+                <Image
+                  src={mainImage.imageUrl}
+                  alt={serializedProduct.name}
+                  fill
+                  priority
+                  unoptimized
+                  className="object-contain p-8 transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-sm text-muted-foreground/60 font-medium select-none">
+                    Sin imagen
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Thumbnails */}
@@ -127,7 +135,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 </span>
               </div>
 
-              <p className="text-muted-foreground text-lg leading-relaxed mb-8">
+              <p className="text-muted-foreground text-lg leading-relaxed mb-8 whitespace-pre-line">
                 {serializedProduct.description ||
                   "Sin descripción disponible para este producto."}
               </p>

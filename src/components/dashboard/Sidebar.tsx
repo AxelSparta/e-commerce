@@ -51,7 +51,7 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          "fixed lg:sticky top-0 lg:top-auto z-40 h-screen lg:h-[calc(100vh-4rem)] w-64 flex flex-col bg-sidebar border-r border-sidebar-border transition-transform duration-300",
+          "fixed lg:sticky top-0 z-50 lg:z-40 min-h-screen lg:h-auto lg:max-h-screen lg:self-start w-64 flex flex-col bg-sidebar border-r border-sidebar-border transition-transform duration-300",
           isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
       >

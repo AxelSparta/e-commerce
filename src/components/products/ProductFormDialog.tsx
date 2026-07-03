@@ -29,6 +29,13 @@ import {
 } from "@/actions/admin.products.actions";
 import { useEffect, useState } from "react";
 import type { Category } from "@/generated/prisma/client";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const productSchema = z.object({
   name: z.string().min(1, "El nombre es requerido"),
@@ -88,6 +95,30 @@ interface ProductFormDialogProps {
   product?: ProductFormData | null;
   categories: Category[];
   onSuccess: () => void;
+}
+
+function PriceInput({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground select-none">
+        $
+      </span>
+      <Input
+        className="pl-7"
+        type="number"
+        step="0.01"
+        min="0"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  );
 }
 
 export function ProductFormDialog({
@@ -287,7 +318,7 @@ export function ProductFormDialog({
                   <FormItem>
                     <FormLabel>Precio</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" min="0" {...field} />
+                      <PriceInput value={field.value} onChange={field.onChange} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -312,19 +343,20 @@ export function ProductFormDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Categoría</FormLabel>
-                    <FormControl>
-                      <select
-                        className="w-full h-10 rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        {...field}
-                      >
-                        <option value="">Sin categoría</option>
+                    <Select onValueChange={field.onChange} value={field.value ?? ""}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sin categoría" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
                         {categories.map((cat) => (
-                          <option key={cat.id} value={cat.id}>
+                          <SelectItem key={cat.id} value={cat.id}>
                             {cat.name}
-                          </option>
+                          </SelectItem>
                         ))}
-                      </select>
-                    </FormControl>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
