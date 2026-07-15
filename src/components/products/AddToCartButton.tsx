@@ -64,6 +64,7 @@ export function AddToCartButton({
       )}
       onClick={handleAddToCart}
       disabled={disabled || isPending}
+      aria-label={showText ? undefined : label || "Añadir al carrito"}
     >
       {isPending ? (
         <Loader2 className={cn("w-5 h-5 animate-spin", showText && "mr-2")} />

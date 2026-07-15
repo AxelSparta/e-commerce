@@ -2,7 +2,6 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,12 +22,8 @@ import {
 import { toast } from "sonner";
 import { updateUserProfile } from "@/actions/user.actions";
 import { useState } from "react";
-
-const profileSchema = z.object({
-  name: z.string().min(2, {
-    message: "El nombre debe tener al menos 2 caracteres.",
-  }),
-});
+import { profileSchema } from "@/lib/validations/profile";
+import type { z } from "zod";
 
 interface ProfileFormProps {
   initialData: {

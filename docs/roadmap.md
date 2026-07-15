@@ -2,7 +2,7 @@
 
 Este documento resume el estado real del proyecto y los siguientes slices recomendados para avanzar el MVP sin abrir demasiados frentes en paralelo.
 
-## Estado del proyecto al 09 de abril de 2026
+## Estado del proyecto al 14 de julio de 2026
 
 | Módulo | Estado | Notas |
 | --- | --- | --- |
@@ -38,22 +38,23 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 - [x] Creación de `Order` y `OrderItem` al confirmar pago.
 - [x] Pantalla "Mis pedidos" en perfil.
 
-## Fase 3 - Optimización y Auditoría (En curso) 🚀
-- [ ] **Rendimiento y Cache**:
+## Fase 3 - Optimización y Auditoría (Completada) ✅
+- [x] **Rendimiento y Cache**:
     - [x] Activar Next.js 16 Cache Components y PPR.
     - [x] Implementar directiva `'use cache'` en servicios de lectura.
-    - [ ] Optimizar carga de imágenes (LCP) y prioridad.
-- [ ] **SEO Técnico**:
-    - [ ] Implementar Structured Data (JSON-LD) para productos.
-    - [ ] Generación dinámica de metadatos.
-    - [ ] Configurar `sitemap.ts` y `robots.ts`.
-- [ ] **Accesibilidad (a11y)**:
-    - [ ] Corregir textos alt en categorías.
-    - [ ] Añadir nombres accesibles a iconos y botones.
-- [ ] **Arquitectura y Seguridad**:
-    - [ ] Centralizar esquemas de Zod en `src/lib/validations`.
-    - [ ] Sincronización robusta con Webhooks de Clerk.
-    - [x] Estandarizar respuestas de Server Actions y serialización.
+    - [x] Optimizar carga de imágenes (LCP) y prioridad — `unoptimized` eliminado, `sizes` agregado, `formats` configurado.
+- [x] **SEO Técnico**:
+    - [x] Implementar Structured Data (JSON-LD) para productos — componente `ProductJsonLd`.
+    - [x] Generación dinámica de metadatos — `generateMetadata` en detalle de producto con OG tags.
+    - [x] Configurar `sitemap.ts` dinámico y `robots.ts`.
+- [x] **Accesibilidad (a11y)**:
+    - [x] Corregir textos alt en categorías — ya existían.
+    - [x] Añadir nombres accesibles a iconos y botones — `aria-label` en ProductCard, Footer, CartDrawer, ProductFormDialog, AddToCartButton.
+- [x] **Arquitectura y Seguridad**:
+    - [x] Centralizar esquemas de Zod en `src/lib/validations/` — profile, address, product.
+    - [x] Sincronización robusta con Webhooks de Clerk — logging, switch explícito, manejo de eventos no soportados.
+    - [x] Estandarizar respuestas de Server Actions y serialización — completado en fase anterior.
+- [x] Documentación: `last_changes/FASE3.md`
 
 ## Fase 4 - Operaciones admin (Pendiente)
 
@@ -109,6 +110,6 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 - [ ] CI básica para `pnpm lint` y `pnpm build`.
 
 ## Criterio de priorización actual
-Tras completar el flujo comercial base (Carrito -> Checkout -> Ordenes), el foco se desplaza a la **calidad y rendimiento**. Optimizar el Core Web Vitals y el SEO es crítico antes de abrir el Dashboard de administración o el PC Builder para asegurar una base sólida y escalable.
+Fase 3 completada (seo, a11y, imágenes, Zod, webhooks). El foco ahora está en **terminar el Dashboard admin** (gestión de órdenes, categorías, usuarios) para luego pasar al **PC Builder** como feature diferenciador.
 
-_Última actualización: 13 de mayo de 2026_
+_Última actualización: 14 de julio de 2026_

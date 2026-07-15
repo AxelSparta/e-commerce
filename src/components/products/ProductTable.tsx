@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Pencil, Plus, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -92,15 +93,19 @@ export function ProductTable({
               >
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <div className="size-10 rounded-md bg-muted flex items-center justify-center overflow-hidden shrink-0">
+                    <div className="size-10 rounded-md bg-muted flex items-center justify-center overflow-hidden shrink-0 relative">
                       {product.images[0] ? (
-                        <img
+                        <Image
                           src={product.images[0].imageUrl}
                           alt=""
-                          className="size-full object-cover"
+                          fill
+                          sizes="40px"
+                          className="object-cover"
                         />
                       ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="text-xs text-muted-foreground/60 font-medium select-none">
+                          Sin imagen
+                        </span>
                       )}
                     </div>
                     <div>

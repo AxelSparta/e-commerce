@@ -17,9 +17,9 @@ export function ProductCard({
         {product.images[0]?.imageUrl ? (
           <Image
             src={product.images[0].imageUrl}
-            unoptimized
             alt={product.name}
             fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover transition-transform duration-500 group-hover:scale-110"
           />
         ) : (
@@ -35,6 +35,7 @@ export function ProductCard({
               size="icon"
               variant="secondary"
               className="rounded-full shadow-lg"
+              aria-label="Ver detalle del producto"
             >
               <Eye className="w-4 h-4" />
             </Button>

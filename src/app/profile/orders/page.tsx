@@ -95,15 +95,20 @@ export default async function OrdersPage() {
                       {order.items.map((item) => (
                         <div key={item.id} className="flex items-center gap-4">
                           <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-muted border border-border/50 shrink-0">
-                            <Image
-                              src={
-                                item.product?.images[0]?.imageUrl ||
-                                "/placeholder.jpg"
-                              }
-                              alt={item.product?.name || "Producto"}
-                              fill
-                              className="object-cover"
-                            />
+                            {item.product?.images[0]?.imageUrl ? (
+                              <Image
+                                src={item.product.images[0].imageUrl}
+                                alt={item.product?.name || "Producto"}
+                                fill
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="absolute inset-0 flex items-center justify-center">
+                                <span className="text-[10px] text-muted-foreground/60 font-medium select-none">
+                                  Sin imagen
+                                </span>
+                              </div>
+                            )}
                           </div>
                           <div className="flex-1 min-w-0">
                             <h4 className="text-sm font-bold truncate">

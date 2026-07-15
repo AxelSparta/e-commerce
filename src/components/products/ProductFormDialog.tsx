@@ -2,7 +2,6 @@
 
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +27,8 @@ import {
   updateProductAction,
 } from "@/actions/admin.products.actions";
 import { useEffect, useState } from "react";
+import { productSchema } from "@/lib/validations/product";
+import type { z } from "zod";
 import type { Category } from "@/generated/prisma/client";
 import {
   Select,
@@ -36,40 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-const productSchema = z.object({
-  name: z.string().min(1, "El nombre es requerido"),
-  slug: z
-    .string()
-    .min(1, "El slug es requerido")
-    .regex(/^[a-z0-9-]+$/, {
-      message: "Solo minúsculas, números y guiones",
-    }),
-  description: z.string().optional(),
-  price: z.coerce.number().positive("Debe ser un precio válido"),
-  stock: z.coerce.number().int().min(0, "No puede ser negativo"),
-  isActive: z.boolean().default(true),
-  categoryId: z.string().optional().default(""),
-  images: z
-    .array(
-      z.object({
-        imageUrl: z.string().url("URL inválida"),
-        altText: z.string().optional().default(""),
-        isMain: z.boolean().default(false),
-        position: z.coerce.number().int().min(0).default(0),
-      }),
-    )
-    .default([]),
-  variants: z
-    .array(
-      z.object({
-        name: z.string().min(1, "El nombre es requerido"),
-        price: z.coerce.number().optional(),
-        stock: z.coerce.number().int().min(0).default(0),
-      }),
-    )
-    .default([]),
-});
 
 interface ProductFormData {
   id: string;
@@ -318,7 +285,10 @@ export function ProductFormDialog({
                   <FormItem>
                     <FormLabel>Precio</FormLabel>
                     <FormControl>
-                      <PriceInput value={field.value} onChange={field.onChange} />
+                      <PriceInput
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -343,7 +313,10 @@ export function ProductFormDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Categoría</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value ?? ""}>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value ?? ""}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sin categoría" />
@@ -459,8 +432,12 @@ export function ProductFormDialog({
                     size="icon"
                     className="mt-5 size-8 shrink-0"
                     onClick={() => removeImage(index)}
+                    aria-label="Eliminar imagen"
                   >
-                    <Trash2 className="size-4 text-destructive" />
+                    <Trash2
+                      className="size-4 text-destructive"
+                      aria-hidden="true"
+                    />
                   </Button>
                 </div>
               ))}
@@ -557,8 +534,12 @@ export function ProductFormDialog({
                     size="icon"
                     className="mt-5 size-8 shrink-0"
                     onClick={() => removeVariant(index)}
+                    aria-label="Eliminar variante"
                   >
-                    <Trash2 className="size-4 text-destructive" />
+                    <Trash2
+                      className="size-4 text-destructive"
+                      aria-hidden="true"
+                    />
                   </Button>
                 </div>
               ))}
