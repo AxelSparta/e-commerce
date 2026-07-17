@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-
+const url = process.env.NEXT_PUBLIC_BASE_URL || "https://axlforge.com";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/dashboard/", "/api/", "/checkout/"],
     },
-    sitemap: "https://axlforge.com/sitemap.xml",
+    sitemap: `${url}/sitemap.xml`,
   };
 }

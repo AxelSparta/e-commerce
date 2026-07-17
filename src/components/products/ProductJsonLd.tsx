@@ -1,5 +1,6 @@
 import Script from "next/script";
 
+const url = process.env.NEXT_PUBLIC_BASE_URL || "https://axlforge.com";
 interface ProductJsonLdProps {
   name: string;
   description: string | null;
@@ -25,7 +26,7 @@ export function ProductJsonLd({
     name,
     description: description || "",
     image: imageUrl,
-    url: `https://axlforge.com/products/${slug}`,
+    url: `${url}/products/${slug}`,
     offers: {
       "@type": "Offer",
       price: price.toString(),
@@ -34,7 +35,7 @@ export function ProductJsonLd({
         stock > 0
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
-      url: `https://axlforge.com/products/${slug}`,
+      url: `${url}/products/${slug}`,
     },
     ...(categoryName && { category: categoryName }),
   };
