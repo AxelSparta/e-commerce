@@ -6,3 +6,6 @@ export type { AddressFormData } from "./address";
 
 export { productSchema } from "./product";
 export type { ProductFormData } from "./product";
+
+export { categorySchema } from "./category";
+export type { CategoryFormValues } from "./category";

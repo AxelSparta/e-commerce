@@ -81,24 +81,27 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 - [x] Crear `src/app/(dashboard)/dashboard/productos/page.tsx` — tabla paginada con acciones.
 - [x] Crear formulario de producto (create/edit) con React Hook Form + Zod, subida de imágenes y variantes.
 
-#### 4.5 Gestión de órdenes — capa de datos (repository + service)
-- [ ] Agregar `findAll(filters)` con paginación a `order.repository.ts`.
-- [ ] Agregar `updateOrderStatus(orderId, status)` a `order.service.ts` (PENDING→CANCELLED, PAID→SHIPPED, PAID→CANCELLED).
+#### 4.5 Gestión de órdenes — capa de datos (repository + service) ✅
+- [x] Agregar `findAll(filters)` con paginación a `order.repository.ts`.
+- [x] Agregar `updateOrderStatus(orderId, status)` a `order.service.ts` (PENDING→CANCELLED, PAID→SHIPPED, PAID→CANCELLED).
 
-#### 4.6 Gestión de órdenes — server actions + UI
-- [ ] Crear `admin.orders.actions.ts` con `getOrdersAction`, `updateOrderStatusAction`.
-- [ ] Crear `src/app/(dashboard)/dashboard/ordenes/page.tsx` — tabla paginada con filtros por status.
-- [ ] Agregar botones de transición de estado con confirmación (`sonner` toast).
+#### 4.6 Gestión de órdenes — server actions + UI ✅
+- [x] Crear `admin.orders.actions.ts` con `getOrdersAction`, `updateOrderStatusAction`.
+- [x] Crear `src/app/(dashboard)/dashboard/ordenes/page.tsx` — tabla paginada con filtros por status.
+- [x] Agregar botones de transición de estado con confirmación (`sonner` toast).
 
-#### 4.7 CRUD de categorías
-- [ ] Agregar `create`, `update`, `delete`, `findById` a `category.repository.ts` y `category.service.ts`.
-- [ ] Crear `admin.categories.actions.ts`.
-- [ ] Crear `src/app/(dashboard)/dashboard/categorias/page.tsx` — tabla + formulario inline o dialog.
+#### 4.7 CRUD de categorías ✅
+- [x] Agregar `create`, `update`, `delete`, `findById` a `category.repository.ts` y `category.service.ts`.
+- [x] Crear `admin.categories.actions.ts`.
+- [x] Crear `src/app/(dashboard)/dashboard/categorias/page.tsx` — tabla + formulario inline o dialog.
 
-#### 4.8 Gestión de usuarios (admin)
-- [ ] Agregar `findAll()` a `user.repository.ts`.
-- [ ] Crear `admin.users.actions.ts` con `getUsersAction`.
-- [ ] Crear `src/app/(dashboard)/dashboard/usuarios/page.tsx` — tabla de usuarios (sin edición sensible).
+#### 4.8 Gestión de usuarios (admin) ✅
+- [x] Agregar `findAll()` a `user.repository.ts`.
+- [x] Crear `admin.users.actions.ts` con `getUsersAction`.
+- [x] Crear `src/app/(dashboard)/dashboard/usuarios/page.tsx` — tabla de usuarios (sin edición sensible).
+
+## Fase 4 — Completa ✅
+El dashboard admin tiene CRUD completo de productos, órdenes, categorías y listado de usuarios.
 
 ## Fase 5 - Diferenciación
 - [ ] PC Builder.
@@ -110,6 +113,6 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 - [ ] CI básica para `pnpm lint` y `pnpm build`.
 
 ## Criterio de priorización actual
-Fase 3 completada (seo, a11y, imágenes, Zod, webhooks). El foco ahora está en **terminar el Dashboard admin** (gestión de órdenes, categorías, usuarios) para luego pasar al **PC Builder** como feature diferenciador.
+Fase 4 completada (Dashboard admin con CRUD de productos, órdenes, categorías y listado de usuarios). El foco ahora está en la **Fase 5 - Diferenciación** comenzando por el **PC Builder**.
 
-_Última actualización: 14 de julio de 2026_
+_Última actualización: 21 de julio de 2026_

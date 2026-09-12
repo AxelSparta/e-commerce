@@ -1,6 +1,15 @@
 import { orderRepository } from "@/repositories/order.repository";
 import { cartRepository } from "@/repositories/cart.repository";
 import { userRepository } from "@/repositories/user.repository";
+import type { OrderStatus } from "@/generated/prisma/client";
+import type { OrderFindAllFilters } from "@/repositories/order.repository";
+
+const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ["CANCELLED"],
+  PAID: ["SHIPPED", "CANCELLED"],
+  SHIPPED: [],
+  CANCELLED: [],
+};
 
 export class OrderService {
   async createOrderFromCart(clerkId: string, addressId: string) {
@@ -61,6 +70,24 @@ export class OrderService {
     }
 
     return order;
+  }
+
+  async getAllOrders(filters: OrderFindAllFilters = {}) {
+    return orderRepository.findAll(filters);
+  }
+
+  async updateOrderStatus(orderId: string, newStatus: OrderStatus) {
+    const order = await orderRepository.findById(orderId);
+    if (!order) throw new Error("Orden no encontrada");
+
+    const allowed = VALID_TRANSITIONS[order.status];
+    if (!allowed.includes(newStatus)) {
+      throw new Error(
+        `No se puede cambiar el estado de ${order.status} a ${newStatus}`,
+      );
+    }
+
+    return orderRepository.updateStatus(orderId, newStatus);
   }
 
   async confirmPayment(orderId: string, paymentId: string) {
