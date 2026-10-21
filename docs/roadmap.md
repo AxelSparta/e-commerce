@@ -112,9 +112,9 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 
 #### 4.9.1 P0 — Autorización en Server Actions admin
 `src/proxy.ts` sólo protege la *página* `/dashboard`. Las Server Actions son endpoints POST invocables desde cualquier ruta, y las de `src/actions/admin.*.actions.ts` sólo validan `userId`: **cualquier usuario logueado puede crear/editar productos y categorías, cambiar estados de órdenes y listar todos los usuarios (emails incluidos)**.
-- [ ] Crear helper `requireAdmin()` (p. ej. en `src/lib/auth.ts` o `user.service.ts`) que resuelva `auth()` + rol en DB y lance `Error("No autorizado")`.
-- [ ] Usarlo en todas las acciones de `admin.products`, `admin.categories`, `admin.orders`, `admin.users`.
-- [ ] Unificar respuesta `{ success, data?, error? }` (hoy los `get*Action` y el chequeo de auth lanzan en vez de devolver error).
+- [x] Crear helper `requireAdmin()` en `src/lib/auth.ts` que resuelva `auth()` + rol en DB y lance `Error("No autorizado")`.
+- [x] Usarlo en todas las acciones de `admin.products`, `admin.categories`, `admin.orders`, `admin.users`.
+- [x] Unificar respuesta `{ success, data?, error? }` (hoy los `get*Action` y el chequeo de auth lanzan en vez de devolver error).
 - [ ] QA manual: invocar una acción admin con un usuario `USER` y verificar rechazo.
 
 #### 4.9.2 P0 — Integridad del pago (webhook Mercado Pago)

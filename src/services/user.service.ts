@@ -17,6 +17,14 @@ export class UserService {
     return userRepository.create({ clerkId, email, name, role });
   }
 
+  async getUserByClerkId(clerkId: string) {
+    return userRepository.findByClerkId(clerkId);
+  }
+
+  async getUsers(page = 1, pageSize = 10) {
+    return userRepository.findAll(page, pageSize);
+  }
+
   async getProfile(clerkId: string) {
     const user = await userRepository.getProfile(clerkId);
     if (!user) {

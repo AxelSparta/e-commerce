@@ -1,11 +1,18 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
-import { userRepository } from "@/repositories/user.repository";
+import { requireAdmin, toActionError } from "@/lib/auth";
+import { userService } from "@/services/user.service";
 
 export async function getUsersAction(page = 1, pageSize = 10) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("No autorizado");
-
-  return userRepository.findAll(page, pageSize);
+  try {
+    await requireAdmin();
+    const users = await userService.getUsers(page, pageSize);
+    return { success: true, data: users };
+  } catch (error) {
+    console.error("Error al obtener usuarios:", error);
+    return {
+      success: false,
+      error: toActionError(error, "Error al obtener los usuarios"),
+    };
+  }
 }
