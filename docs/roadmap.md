@@ -2,7 +2,7 @@
 
 Este documento resume el estado real del proyecto y los siguientes slices recomendados para avanzar el MVP sin abrir demasiados frentes en paralelo.
 
-## Estado del proyecto al 14 de julio de 2026
+## Estado del proyecto al 13 de octubre de 2026
 
 | Módulo | Estado | Notas |
 | --- | --- | --- |
@@ -11,8 +11,9 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 | Perfil de usuario | Completado | Perfil básico y CRUD de direcciones funcional. |
 | Catálogo base | Completado | Listado, búsqueda (Enter-only), filtros y detalle por slug funcional. |
 | Carrito | Completado | Carrito V1 autenticado con persistencia en DB, contador en tiempo real y UI fluida. |
-| Checkout y pagos | Completado | Flujo end-to-end con Mercado Pago y gestión de órdenes. |
-| Dashboard admin | Pendiente | Ruta protegida, pero sin CRUD real. |
+| Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago. Falta idempotencia, validación de monto y control de stock (ver Fase 4.9). |
+| Dashboard admin | Completado con deuda | CRUD de productos, órdenes, categorías y listado de usuarios. Las Server Actions admin no verifican rol `ADMIN` (ver 4.9.1). |
+| Hardening post-auditoría | Pendiente | Fase 4.9: seguridad, integridad de pagos/stock, caché y docs. |
 | PC Builder | Pendiente | No iniciado. |
 
 ## Objetivos de ingeniería
@@ -56,7 +57,9 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
     - [x] Estandarizar respuestas de Server Actions y serialización — completado en fase anterior.
 - [x] Documentación: `last_changes/FASE3.md`
 
-## Fase 4 - Operaciones admin (Pendiente)
+> Nota de auditoría: el JSON-LD de `ProductJsonLd` no escapa `<` y `pnpm lint` falla (ver 4.9.5).
+
+## Fase 4 - Operaciones admin (Completada)
 
 ### Slicing vertical — 8 tareas ejecutables en orden
 
@@ -103,16 +106,74 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 ## Fase 4 — Completa ✅
 El dashboard admin tiene CRUD completo de productos, órdenes, categorías y listado de usuarios.
 
+## Fase 4.9 - Hardening post-auditoría (Pendiente, prioridad antes de Fase 5)
+
+Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ordenado por severidad; cada bloque es un slice vertical chico.
+
+#### 4.9.1 P0 — Autorización en Server Actions admin
+`src/proxy.ts` sólo protege la *página* `/dashboard`. Las Server Actions son endpoints POST invocables desde cualquier ruta, y las de `src/actions/admin.*.actions.ts` sólo validan `userId`: **cualquier usuario logueado puede crear/editar productos y categorías, cambiar estados de órdenes y listar todos los usuarios (emails incluidos)**.
+- [ ] Crear helper `requireAdmin()` (p. ej. en `src/lib/auth.ts` o `user.service.ts`) que resuelva `auth()` + rol en DB y lance `Error("No autorizado")`.
+- [ ] Usarlo en todas las acciones de `admin.products`, `admin.categories`, `admin.orders`, `admin.users`.
+- [ ] Unificar respuesta `{ success, data?, error? }` (hoy los `get*Action` y el chequeo de auth lanzan en vez de devolver error).
+- [ ] QA manual: invocar una acción admin con un usuario `USER` y verificar rechazo.
+
+#### 4.9.2 P0 — Integridad del pago (webhook Mercado Pago)
+- [ ] `orderService.confirmPayment` debe ser idempotente: sólo transicionar `PENDING → PAID` (hoy puede pasar `CANCELLED`/`SHIPPED` a `PAID` y vaciar el carrito en cada reintento del webhook).
+- [ ] Validar que `transaction_amount` y moneda del pago coincidan con `Order.totalAmount` antes de confirmar.
+- [ ] `timingSafeEqual` lanza si los buffers tienen distinto largo → hoy responde 500 ante firmas malformadas; comparar largo antes y devolver 401.
+- [ ] Manejar estados `rejected`/`cancelled`/`refunded` (marcar orden o registrar evento).
+
+#### 4.9.3 P0 — Stock y validaciones de checkout/carrito
+- [ ] Validar stock (producto o variante) en `addToCart`, `updateQuantity` y `createOrderFromCart`.
+- [ ] Descontar stock en una transacción al confirmar el pago (o reservarlo al crear la orden) y evitar sobreventa.
+- [ ] Validar `quantity` entero > 0 en server (hoy `addItem` acepta cualquier número) y que `variantId` pertenezca al `productId`.
+- [ ] Validar que `addressId` pertenezca al usuario en `createOrderFromCart`.
+- [ ] Agregar constraint único `(cartId, productId, variantId)` en `CartItem` (pendiente desde `docs/database.md`).
+
+#### 4.9.4 P1 — Bugs funcionales del checkout
+- [ ] `src/app/checkout/page.tsx` redirige a `/cart?inactive=1`, ruta que no existe (404). Redirigir a `/products` con aviso o abrir el drawer.
+- [ ] El redirect a sign-in usa `?redirect=`; Clerk espera `redirect_url`.
+- [ ] Cada clic en "Ir a Mercado Pago" crea una nueva orden `PENDING`: reutilizar la orden pendiente del usuario o expirar órdenes abandonadas.
+- [ ] Eliminar o unificar `src/app/api/checkout/preference/route.ts` (código muerto, duplica `createCheckoutPreferenceAction`); mover `currency_id: "ARS"` y `auto_return` a la acción que sí se usa.
+- [ ] Mover la creación de la preferencia de MP a un servicio (`payment.service.ts`) para respetar `Action → Service`.
+- [ ] `/checkout/success` promete un email que no existe: ajustar copy o implementar email transaccional; mostrar el estado real de la orden (`?external_reference`/`payment_id`).
+- [ ] Snapshot de dirección en `Order`: hoy `Address` borrada → `addressId` queda en `NULL` y se pierde el destino de envío.
+- [ ] Quitar `console.log` en `PaymentForm.tsx` y `AddressDialog.tsx` (las reglas piden `console.info`/`console.error`).
+
+#### 4.9.5 P1 — Caché, consistencia de datos y calidad
+- [ ] Las mutaciones admin sólo revalidan `/dashboard/*`; el catálogo (`use cache` con `cacheLife("hours")`) queda desactualizado. Usar `cacheTag` en servicios de lectura + `updateTag`/`revalidateTag` en las acciones.
+- [ ] Webhook Clerk: `user.updated` sobrescribe `role` con `public_metadata.role || USER`, degradando admins asignados sólo en DB. Definir una única fuente de verdad del rol (recomendado: `public_metadata` en Clerk) y documentarla.
+- [ ] `updateCategory`: impedir ciclos (asignar como padre a sí misma o a un descendiente).
+- [ ] Escapar `<` en el JSON-LD de `ProductJsonLd` y agregar `biome-ignore` justificado.
+- [ ] `pnpm lint` falla: excluir `.agent/` y `.agents/` en `biome.json` y corregir `src/components/ui/select.tsx`.
+- [ ] Respetar el flujo de capas: `dashboard/usuarios/page.tsx` y `getUsersAction` llaman a `userRepository` directo; `proxy.ts` también importa el repositorio.
+- [ ] Reducir over-fetching: `productRepository.findAll/findBySlug` incluye `reviews.user` completo (email, `clerkId`); usar `select` mínimo.
+- [ ] Unificar `NEXT_PUBLIC_BASE_URL` (sitemap/JSON-LD) y `NEXT_PUBLIC_APP_URL`; documentar en `.env.example`.
+- [ ] `images.remotePatterns` sólo admite `placehold.co`: definir proveedor de imágenes (p. ej. UploadThing/Cloudinary) para que la carga de productos funcione con URLs reales.
+- [ ] Reemplazar `confirm()` nativo en `CategoryTable` por un `Dialog` accesible.
+- [ ] Eliminar `package-lock.json` (el proyecto usa sólo `pnpm`).
+
+#### 4.9.6 P2 — Documentación desactualizada
+- [ ] `docs/architecture.md`: secciones 5, 10 y 11 describen el carrito y el admin como pendientes; actualizar al estado real.
+- [ ] `docs/checkout-flow.md`: dice que se usa el componente `Wallet`, pero hoy se redirige a `init_point`; documentar idempotencia y validaciones tras 4.9.2.
+- [ ] `docs/database.md`: actualizar sección 9 y el historial tras cambios de 4.9.3/4.9.4.
+- [ ] `README.md`: reemplazar el checklist inicial del MVP por descripción real, setup y variables de entorno.
+- [ ] Consolidar `last_changes/` y `docs/slice-*.md` en una sola ubicación (`docs/cambios/`).
+
 ## Fase 5 - Diferenciación
 - [ ] PC Builder.
-- [ ] Reviews completas y moderación.
+- [ ] Reviews completas y moderación (hoy sólo se muestran; no hay creación, validación de compra previa ni unicidad usuario/producto).
+- [ ] Email transaccional de confirmación de pedido.
+- [ ] Detalle de orden en admin (items, dirección, `paymentId`) y búsqueda/filtros en tablas admin.
 
 ## Backlog técnico
-- [ ] Configurar Vitest para servicios.
-- [ ] Configurar Playwright para happy paths clave.
-- [ ] CI básica para `pnpm lint` y `pnpm build`.
+- [ ] Configurar Vitest para servicios (empezar por `order.service`: transiciones, `confirmPayment` idempotente, cálculo de total).
+- [ ] Configurar Playwright para happy paths clave (agregar al carrito → checkout → webhook simulado).
+- [ ] CI básica (GitHub Actions) para `pnpm lint` y `pnpm build`.
+- [ ] Rate limiting en webhooks y acciones de carrito.
+- [ ] Evitar la consulta a DB en cada request de `/dashboard` en `proxy.ts` usando el rol en session claims de Clerk.
 
 ## Criterio de priorización actual
-Fase 4 completada (Dashboard admin con CRUD de productos, órdenes, categorías y listado de usuarios). El foco ahora está en la **Fase 5 - Diferenciación** comenzando por el **PC Builder**.
+Fase 4 completada funcionalmente, pero la auditoría detectó fallas de seguridad e integridad. **Antes de iniciar la Fase 5 (PC Builder) se debe cerrar la Fase 4.9**, en orden: 4.9.1 → 4.9.2 → 4.9.3 → 4.9.4, y luego 4.9.5/4.9.6. La CI con `pnpm lint` y `pnpm build` conviene sumarla junto a 4.9.5.
 
-_Última actualización: 21 de julio de 2026_
+_Última actualización: 13 de octubre de 2026_
