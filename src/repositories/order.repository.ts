@@ -95,6 +95,24 @@ export class OrderRepository {
     });
   }
 
+  /**
+   * Cambia el estado sólo si la orden sigue en `from`. Al ser un único
+   * UPDATE condicional, dos webhooks concurrentes no pueden aplicar la misma
+   * transición dos veces. Devuelve `true` si esta llamada hizo el cambio.
+   */
+  async transitionStatus(
+    id: string,
+    from: OrderStatus,
+    to: OrderStatus,
+    paymentId?: string,
+  ) {
+    const { count } = await prisma.order.updateMany({
+      where: { id, status: from },
+      data: { status: to, paymentId },
+    });
+    return count > 0;
+  }
+
   async findByUserId(userId: string) {
     return prisma.order.findMany({
       where: { userId },

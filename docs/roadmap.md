@@ -118,10 +118,11 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [ ] QA manual: invocar una acción admin con un usuario `USER` y verificar rechazo.
 
 #### 4.9.2 P0 — Integridad del pago (webhook Mercado Pago)
-- [ ] `orderService.confirmPayment` debe ser idempotente: sólo transicionar `PENDING → PAID` (hoy puede pasar `CANCELLED`/`SHIPPED` a `PAID` y vaciar el carrito en cada reintento del webhook).
-- [ ] Validar que `transaction_amount` y moneda del pago coincidan con `Order.totalAmount` antes de confirmar.
-- [ ] `timingSafeEqual` lanza si los buffers tienen distinto largo → hoy responde 500 ante firmas malformadas; comparar largo antes y devolver 401.
-- [ ] Manejar estados `rejected`/`cancelled`/`refunded` (marcar orden o registrar evento).
+- [x] `orderService.confirmPayment` debe ser idempotente: sólo transicionar `PENDING → PAID` (hoy puede pasar `CANCELLED`/`SHIPPED` a `PAID` y vaciar el carrito en cada reintento del webhook).
+- [x] Validar que `transaction_amount` y moneda del pago coincidan con `Order.totalAmount` antes de confirmar.
+- [x] `timingSafeEqual` lanza si los buffers tienen distinto largo → hoy responde 500 ante firmas malformadas; comparar largo antes y devolver 401.
+- [x] Manejar estados `rejected`/`cancelled`/`refunded` (marcar orden o registrar evento).
+- [ ] QA manual: reenviar un webhook `approved` ya procesado y uno con monto alterado; verificar que la orden y el carrito no cambien.
 
 #### 4.9.3 P0 — Stock y validaciones de checkout/carrito
 - [ ] Validar stock (producto o variante) en `addToCart`, `updateQuantity` y `createOrderFromCart`.
