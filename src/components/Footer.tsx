@@ -34,27 +34,31 @@ export function Footer() {
             <div className="flex items-center gap-4">
               <Link
                 href="#"
+                aria-label="GitHub"
                 className="p-2 bg-muted hover:bg-principal/10 hover:text-principal rounded-full transition-all group"
               >
-                <Github className="w-4 h-4" />
+                <Github className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
                 href="#"
+                aria-label="Twitter"
                 className="p-2 bg-muted hover:bg-principal/10 hover:text-principal rounded-full transition-all group"
               >
-                <Twitter className="w-4 h-4" />
+                <Twitter className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
                 href="#"
+                aria-label="Instagram"
                 className="p-2 bg-muted hover:bg-principal/10 hover:text-principal rounded-full transition-all group"
               >
-                <Instagram className="w-4 h-4" />
+                <Instagram className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
                 href="#"
+                aria-label="Youtube"
                 className="p-2 bg-muted hover:bg-principal/10 hover:text-principal rounded-full transition-all group"
               >
-                <Youtube className="w-4 h-4" />
+                <Youtube className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
           </div>

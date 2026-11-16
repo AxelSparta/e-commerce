@@ -28,6 +28,8 @@ src/
 ```
 
 ## 4. Flujo de datos actual
+Este flujo mantiene una separación clara de responsabilidades: los componentes solo presentan datos, los servicios contienen las reglas de negocio (validaciones, cálculos, autorización), los repositorios aíslan el lenguaje de consultas a la base de datos (Prisma). Así se puede probar cada capa por separado, cambiar el ORM sin afectar las reglas de negocio, y mantener las páginas y acciones livianas y predecibles.
+
 ### Lecturas
 Server Component -> Service -> Repository -> Prisma
 

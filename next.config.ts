@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   cacheComponents: true,
   images: {
+    dangerouslyAllowSVG: true,
+    contentDispositionType: "attachment",
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",

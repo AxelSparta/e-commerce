@@ -14,19 +14,28 @@ export function ProductCard({
     <div className="group bg-card border border-border/50 rounded-2xl overflow-hidden hover:shadow-2xl hover:border-principal/30 transition-all duration-300 flex flex-col">
       {/* Image Container */}
       <div className="relative aspect-square overflow-hidden bg-muted">
-        <Image
-          src={product.images[0]?.imageUrl || "/placeholder.jpg"}
-          unoptimized
-          alt={product.name}
-          fill
-          className="object-cover transition-transform duration-500 group-hover:scale-110"
-        />
+        {product.images[0]?.imageUrl ? (
+          <Image
+            src={product.images[0].imageUrl}
+            alt={product.name}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-110"
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-xs text-muted-foreground/60 font-medium select-none">
+              Sin imagen
+            </span>
+          </div>
+        )}
         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
           <Link href={`/products/${product.slug}`}>
             <Button
               size="icon"
               variant="secondary"
               className="rounded-full shadow-lg"
+              aria-label="Ver detalle del producto"
             >
               <Eye className="w-4 h-4" />
             </Button>

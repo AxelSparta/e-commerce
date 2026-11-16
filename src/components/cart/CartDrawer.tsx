@@ -119,15 +119,21 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
                   )}
                 >
                   <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-muted border border-border/50 shrink-0">
-                    <Image
-                      src={
-                        item.product.images[0]?.imageUrl || "/placeholder.jpg"
-                      }
-                      alt={item.product.name}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
+                    {item.product.images[0]?.imageUrl ? (
+                      <Image
+                        src={item.product.images[0].imageUrl}
+                        alt={item.product.name}
+                        fill
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-[10px] text-muted-foreground/60 font-medium select-none">
+                          Sin imagen
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 flex flex-col justify-between py-0.5">
                     <div>
@@ -163,8 +169,9 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
                           }
                           disabled={isPending || item.quantity <= 1}
                           className="p-1 hover:bg-muted disabled:opacity-50 transition-colors"
+                          aria-label="Disminuir cantidad"
                         >
-                          <Minus className="w-3 h-3" />
+                          <Minus className="w-3 h-3" aria-hidden="true" />
                         </button>
                         <span className="w-8 text-center text-xs font-medium">
                           {item.quantity}
@@ -176,8 +183,9 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
                           }
                           disabled={isPending}
                           className="p-1 hover:bg-muted transition-colors"
+                          aria-label="Aumentar cantidad"
                         >
-                          <Plus className="w-3 h-3" />
+                          <Plus className="w-3 h-3" aria-hidden="true" />
                         </button>
                       </div>
                       <button
@@ -185,8 +193,9 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
                         onClick={() => handleRemoveItem(item.id)}
                         disabled={isPending}
                         className="text-muted-foreground hover:text-destructive transition-colors"
+                        aria-label="Eliminar producto"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>

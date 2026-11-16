@@ -1,7 +1,40 @@
 import { prisma } from "@/lib/prisma";
 import type { Role } from "@/generated/prisma/client";
 
+export interface PaginatedUsers {
+  users: Array<{
+    id: string;
+    clerkId: string;
+    email: string;
+    name: string | null;
+    role: "USER" | "ADMIN";
+    createdAt: Date;
+    _count: { orders: number; addresses: number; reviews: number };
+  }>;
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
 export class UserRepository {
+  async findAll(page = 1, pageSize = 10): Promise<PaginatedUsers> {
+    const skip = (page - 1) * pageSize;
+
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        skip,
+        take: pageSize,
+        orderBy: { createdAt: "desc" },
+        include: {
+          _count: { select: { orders: true, addresses: true, reviews: true } },
+        },
+      }),
+      prisma.user.count(),
+    ]);
+
+    return { users, total, page, totalPages: Math.ceil(total / pageSize) };
+  }
+
   async findByClerkId(clerkId: string) {
     return prisma.user.findUnique({
       where: { clerkId },

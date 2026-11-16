@@ -172,12 +172,14 @@ export function CheckoutForm({ cart, initialAddresses }: CheckoutFormProps) {
                         src={item.product.images[0].imageUrl}
                         alt={item.product.name}
                         fill
+                        sizes="64px"
                         className="object-cover"
-                        unoptimized
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-muted">
-                        <ShoppingBag className="w-6 h-6 text-muted-foreground" />
+                        <span className="text-[10px] text-muted-foreground/60 font-medium select-none">
+                          Sin imagen
+                        </span>
                       </div>
                     )}
                     <div className="absolute top-0 right-0 bg-principal text-white text-[10px] font-bold px-1.5 py-0.5 rounded-bl-lg">

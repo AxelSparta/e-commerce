@@ -2,7 +2,6 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,16 +24,8 @@ import { toast } from "sonner";
 import { addUserAddress, updateUserAddress } from "@/actions/user.actions";
 import type { Address } from "@/generated/prisma/client";
 import { useEffect } from "react";
-
-const addressSchema = z.object({
-  street: z.string().min(5, "La calle debe tener al menos 5 caracteres"),
-  number: z.string().optional(),
-  apartment: z.string().optional(),
-  city: z.string().min(2, "La ciudad debe tener al menos 2 caracteres"),
-  state: z.string().optional(),
-  postalCode: z.string().optional(),
-  additionalInfo: z.string().optional(),
-});
+import { addressSchema } from "@/lib/validations/address";
+import type { z } from "zod";
 
 interface AddressDialogProps {
   open: boolean;

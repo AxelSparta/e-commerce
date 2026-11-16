@@ -22,7 +22,12 @@ export async function POST(req: Request) {
 
   const body = await req.text();
   const { searchParams } = new URL(req.url);
-  const payload = JSON.parse(body);
+  let payload: { type?: string; data?: { id?: string } };
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    return new NextResponse("Invalid JSON body", { status: 400 });
+  }
 
   const dataIdFromParams =
     searchParams.get("data.id") || searchParams.get("id");
@@ -60,10 +65,12 @@ export async function POST(req: Request) {
     .update(manifest)
     .digest("hex");
 
-  const isValid = timingSafeEqual(
-    Buffer.from(hash),
-    Buffer.from(expectedSignature),
-  );
+  // timingSafeEqual lanza si los buffers difieren en largo: comparar antes.
+  const receivedBuffer = Buffer.from(hash);
+  const expectedBuffer = Buffer.from(expectedSignature);
+  const isValid =
+    receivedBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(receivedBuffer, expectedBuffer);
 
   if (!isValid) {
     return new NextResponse("Invalid signature", { status: 401 });
@@ -76,11 +83,32 @@ export async function POST(req: Request) {
       const payment = new Payment(client);
       const data = await payment.get({ id: Number(dataId) });
 
-      if (data.status === "approved") {
-        const orderId = data.metadata?.order_id;
-        if (orderId) {
-          await orderService.confirmPayment(orderId, dataId);
-        }
+      const orderId = data.metadata?.order_id;
+      const paymentId = String(data.id ?? dataId);
+
+      if (!orderId) {
+        console.info(`Pago ${paymentId} sin order_id en metadata, ignorado`);
+        return new NextResponse(null, { status: 200 });
+      }
+
+      switch (data.status) {
+        case "approved":
+          await orderService.confirmPayment(orderId, {
+            paymentId,
+            amount: data.transaction_amount ?? 0,
+            currency: data.currency_id ?? "",
+          });
+          break;
+        case "refunded":
+        case "charged_back":
+          await orderService.cancelRefundedPayment(orderId, paymentId);
+          break;
+        default:
+          // rejected/cancelled/pending/in_process: la orden queda PENDING
+          // porque el comprador puede reintentar el pago con la misma preferencia.
+          console.info(
+            `Pago ${paymentId} de la orden ${orderId} en estado ${data.status}`,
+          );
       }
     } catch (error) {
       console.error("Error processing Mercado Pago webhook:", error);

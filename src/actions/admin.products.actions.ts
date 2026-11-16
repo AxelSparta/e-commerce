@@ -1,7 +1,7 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { requireAdmin, toActionError } from "@/lib/auth";
 import { productService } from "@/services/product.service";
 import type {
   CreateProductInput,
@@ -9,23 +9,31 @@ import type {
 } from "@/repositories/product.repository";
 
 export async function getProductsAction(page = 1, pageSize = 10) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("No autorizado");
-
-  return productService.getProductsAdmin(page, pageSize);
+  try {
+    await requireAdmin();
+    const products = await productService.getProductsAdmin(page, pageSize);
+    return { success: true, data: products };
+  } catch (error) {
+    console.error("Error al obtener productos:", error);
+    return {
+      success: false,
+      error: toActionError(error, "Error al obtener los productos"),
+    };
+  }
 }
 
 export async function createProductAction(data: CreateProductInput) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("No autorizado");
-
   try {
+    await requireAdmin();
     const product = await productService.createProduct(data);
     revalidatePath("/dashboard/productos");
     return { success: true, data: product };
   } catch (error) {
     console.error("Error al crear producto:", error);
-    return { success: false, error: "Error al crear el producto" };
+    return {
+      success: false,
+      error: toActionError(error, "Error al crear el producto"),
+    };
   }
 }
 
@@ -33,29 +41,31 @@ export async function updateProductAction(
   id: string,
   data: UpdateProductInput,
 ) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("No autorizado");
-
   try {
+    await requireAdmin();
     const product = await productService.updateProduct(id, data);
     revalidatePath("/dashboard/productos");
     return { success: true, data: product };
   } catch (error) {
     console.error("Error al actualizar producto:", error);
-    return { success: false, error: "Error al actualizar el producto" };
+    return {
+      success: false,
+      error: toActionError(error, "Error al actualizar el producto"),
+    };
   }
 }
 
 export async function toggleProductAction(id: string) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("No autorizado");
-
   try {
+    await requireAdmin();
     const result = await productService.toggleProductActive(id);
     revalidatePath("/dashboard/productos");
     return { success: true, data: result };
   } catch (error) {
     console.error("Error al cambiar estado del producto:", error);
-    return { success: false, error: "Error al cambiar el estado del producto" };
+    return {
+      success: false,
+      error: toActionError(error, "Error al cambiar el estado del producto"),
+    };
   }
 }

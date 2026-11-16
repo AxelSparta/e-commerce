@@ -19,6 +19,32 @@ export interface OrderMetrics {
   }>;
 }
 
+export interface OrderFindAllFilters {
+  status?: OrderStatus;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PaginatedOrders {
+  orders: Array<{
+    id: string;
+    status: OrderStatus;
+    totalAmount: Prisma.Decimal;
+    paymentId: string | null;
+    createdAt: Date;
+    user: { name: string | null; email: string } | null;
+    items: Array<{
+      id: string;
+      quantity: number;
+      unitPrice: Prisma.Decimal;
+      product: { name: string } | null;
+    }>;
+  }>;
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
 export interface CreateOrderInput {
   userId: string;
   addressId: string;
@@ -69,6 +95,24 @@ export class OrderRepository {
     });
   }
 
+  /**
+   * Cambia el estado sólo si la orden sigue en `from`. Al ser un único
+   * UPDATE condicional, dos webhooks concurrentes no pueden aplicar la misma
+   * transición dos veces. Devuelve `true` si esta llamada hizo el cambio.
+   */
+  async transitionStatus(
+    id: string,
+    from: OrderStatus,
+    to: OrderStatus,
+    paymentId?: string,
+  ) {
+    const { count } = await prisma.order.updateMany({
+      where: { id, status: from },
+      data: { status: to, paymentId },
+    });
+    return count > 0;
+  }
+
   async findByUserId(userId: string) {
     return prisma.order.findMany({
       where: { userId },
@@ -105,6 +149,36 @@ export class OrderRepository {
         user: true,
       },
     });
+  }
+
+  async findAll(filters: OrderFindAllFilters = {}): Promise<PaginatedOrders> {
+    const { status, page = 1, pageSize = 10 } = filters;
+    const skip = (page - 1) * pageSize;
+
+    const where = status ? { status } : {};
+
+    const [orders, total] = await Promise.all([
+      prisma.order.findMany({
+        where,
+        skip,
+        take: pageSize,
+        orderBy: { createdAt: "desc" },
+        include: {
+          user: { select: { name: true, email: true } },
+          items: {
+            include: { product: { select: { name: true } } },
+          },
+        },
+      }),
+      prisma.order.count({ where }),
+    ]);
+
+    return {
+      orders,
+      total,
+      page,
+      totalPages: Math.ceil(total / pageSize),
+    };
   }
 
   async getMetrics(): Promise<OrderMetrics> {

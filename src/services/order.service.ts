@@ -1,6 +1,28 @@
 import { orderRepository } from "@/repositories/order.repository";
 import { cartRepository } from "@/repositories/cart.repository";
 import { userRepository } from "@/repositories/user.repository";
+import type { OrderStatus } from "@/generated/prisma/client";
+import type { OrderFindAllFilters } from "@/repositories/order.repository";
+
+export const ORDER_CURRENCY = "ARS";
+
+export interface PaymentConfirmation {
+  paymentId: string;
+  amount: number;
+  currency: string;
+}
+
+export type ConfirmPaymentResult =
+  | "confirmed"
+  | "already_processed"
+  | "amount_mismatch";
+
+const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ["CANCELLED"],
+  PAID: ["SHIPPED", "CANCELLED"],
+  SHIPPED: [],
+  CANCELLED: [],
+};
 
 export class OrderService {
   async createOrderFromCart(clerkId: string, addressId: string) {
@@ -63,23 +85,103 @@ export class OrderService {
     return order;
   }
 
-  async confirmPayment(orderId: string, paymentId: string) {
+  async getAllOrders(filters: OrderFindAllFilters = {}) {
+    return orderRepository.findAll(filters);
+  }
+
+  async updateOrderStatus(orderId: string, newStatus: OrderStatus) {
     const order = await orderRepository.findById(orderId);
-    if (!order) throw new Error("Order not found");
+    if (!order) throw new Error("Orden no encontrada");
 
-    // Update status to PAID
-    const updatedOrder = await orderRepository.updateStatus(
+    const allowed = VALID_TRANSITIONS[order.status];
+    if (!allowed.includes(newStatus)) {
+      throw new Error(
+        `No se puede cambiar el estado de ${order.status} a ${newStatus}`,
+      );
+    }
+
+    return orderRepository.updateStatus(orderId, newStatus);
+  }
+
+  /**
+   * Confirma un pago aprobado. Es idempotente: sólo una orden PENDING pasa a
+   * PAID, y sólo si monto y moneda coinciden con la orden. Los reintentos del
+   * webhook sobre una orden ya procesada no vuelven a vaciar el carrito.
+   */
+  async confirmPayment(
+    orderId: string,
+    payment: PaymentConfirmation,
+  ): Promise<ConfirmPaymentResult> {
+    const order = await orderRepository.findById(orderId);
+    if (!order) throw new Error("Orden no encontrada");
+
+    if (order.status !== "PENDING") {
+      console.info(
+        `Pago ${payment.paymentId} ignorado: la orden ${orderId} está en ${order.status}`,
+      );
+      return "already_processed";
+    }
+
+    const expectedCents = Math.round(Number(order.totalAmount) * 100);
+    const paidCents = Math.round(payment.amount * 100);
+    if (expectedCents !== paidCents || payment.currency !== ORDER_CURRENCY) {
+      console.error(
+        `Pago ${payment.paymentId} no coincide con la orden ${orderId}: ` +
+          `esperado ${expectedCents / 100} ${ORDER_CURRENCY}, ` +
+          `recibido ${payment.amount} ${payment.currency}`,
+      );
+      return "amount_mismatch";
+    }
+
+    const confirmed = await orderRepository.transitionStatus(
       orderId,
+      "PENDING",
       "PAID",
-      paymentId,
+      payment.paymentId,
     );
+    if (!confirmed) return "already_processed";
 
-    // Clear cart if the user exists (it should)
     if (order.user?.clerkId) {
       await cartRepository.clearCart(order.user.clerkId);
     }
 
-    return updatedOrder;
+    console.info(`Orden ${orderId} pagada (pago ${payment.paymentId})`);
+    return "confirmed";
+  }
+
+  /**
+   * Cancela una orden PAID cuyo pago fue devuelto o contracargado.
+   * Si ya fue enviada, no se toca: requiere revisión manual.
+   */
+  async cancelRefundedPayment(orderId: string, paymentId: string) {
+    const order = await orderRepository.findById(orderId);
+    if (!order) throw new Error("Orden no encontrada");
+
+    if (order.paymentId !== paymentId) {
+      console.info(
+        `Devolución del pago ${paymentId} ignorada: no corresponde a la orden ${orderId}`,
+      );
+      return false;
+    }
+
+    if (order.status === "SHIPPED") {
+      console.error(
+        `Pago ${paymentId} devuelto para la orden ${orderId} ya enviada: requiere revisión manual`,
+      );
+      return false;
+    }
+
+    const cancelled = await orderRepository.transitionStatus(
+      orderId,
+      "PAID",
+      "CANCELLED",
+    );
+    if (cancelled) {
+      console.info(
+        `Orden ${orderId} cancelada por devolución del pago ${paymentId}`,
+      );
+    }
+    return cancelled;
   }
 }
 

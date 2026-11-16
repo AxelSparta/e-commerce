@@ -27,8 +27,8 @@ pnpm tsx src/prisma/seed.ts  # seed (requiere Neon)
 ## Arquitectura y flujo de datos
 ```
 src/
-  app/            Rutas: (auth), (store), (dashboard), /products, /profile, /checkout, /api
-  actions/        Server Actions (cart, order, user)
+  app/            Rutas: (dashboard), /products, /profile, /checkout, /sign-in, /sign-up, /api
+  actions/        Server Actions (cart, order, user, admin.*)
   services/       Reglas de negocio (address, cart, category, order, product, user)
   repositories/   Acceso a Prisma exclusivamente (6 repos)
   components/     UI compartida: ui/, profile/, products/, icons/
@@ -36,8 +36,7 @@ src/
   prisma/         schema.prisma, migrations/, seed.ts
   proxy.ts        Middleware Clerk + RBAC
   generated/      Prisma Client (no editar)
-  hooks/          use-cart.tsx, use-debounce.ts
-  store/, features/  # reservados, hoy vacíos
+  hooks/          use-cart.tsx
 ```
 
 **Flujo obligatorio:**

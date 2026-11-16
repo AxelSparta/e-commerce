@@ -8,8 +8,15 @@ const isDashboardRoute = createRouteMatcher(["/dashboard(.*)"]);
 // This is now the single source of truth for middleware logic.
 // It combines the original Clerk setup with custom role-based access control.
 export default clerkMiddleware(async (auth, req) => {
+  // Las Server Actions se envían como POST a la URL de la página actual.
+  // Un redirect acá rompe el cliente ("unexpected response"), así que se dejan
+  // pasar: cada acción admin valida el rol con requireAdmin() y devuelve
+  // { success: false, error: "No autorizado" }.
+  const isServerAction =
+    req.method === "POST" && req.headers.has("next-action");
+
   // Apply the dashboard route protection logic.
-  if (isDashboardRoute(req)) {
+  if (isDashboardRoute(req) && !isServerAction) {
     const { userId } = await auth();
 
     // If no user is logged in, redirect to sign-in.

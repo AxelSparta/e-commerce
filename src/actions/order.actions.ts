@@ -1,7 +1,7 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { orderService } from "@/services/order.service";
+import { ORDER_CURRENCY, orderService } from "@/services/order.service";
 import { revalidatePath } from "next/cache";
 import { preference } from "@/lib/mercadopago";
 
@@ -42,6 +42,7 @@ export async function createCheckoutPreferenceAction(addressId: string) {
           title: item.product?.name || "Producto",
           quantity: item.quantity,
           unit_price: Number(item.unitPrice),
+          currency_id: ORDER_CURRENCY,
         })),
         metadata: {
           clerk_id: clerkId,
