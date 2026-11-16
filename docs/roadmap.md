@@ -115,14 +115,14 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [x] Crear helper `requireAdmin()` en `src/lib/auth.ts` que resuelva `auth()` + rol en DB y lance `Error("No autorizado")`.
 - [x] Usarlo en todas las acciones de `admin.products`, `admin.categories`, `admin.orders`, `admin.users`.
 - [x] Unificar respuesta `{ success, data?, error? }` (hoy los `get*Action` y el chequeo de auth lanzan en vez de devolver error).
-- [ ] QA manual: invocar una acción admin con un usuario `USER` y verificar rechazo.
+- [x] QA manual: invocar una acción admin con un usuario `USER` y verificar rechazo. (15/11/2026: toast "No autorizado" y sin cambios en DB. Requirió que `proxy.ts` deje pasar los POST de Server Actions en `/dashboard`; antes el redirect rompía el cliente.)
 
 #### 4.9.2 P0 — Integridad del pago (webhook Mercado Pago)
 - [x] `orderService.confirmPayment` debe ser idempotente: sólo transicionar `PENDING → PAID` (hoy puede pasar `CANCELLED`/`SHIPPED` a `PAID` y vaciar el carrito en cada reintento del webhook).
 - [x] Validar que `transaction_amount` y moneda del pago coincidan con `Order.totalAmount` antes de confirmar.
 - [x] `timingSafeEqual` lanza si los buffers tienen distinto largo → hoy responde 500 ante firmas malformadas; comparar largo antes y devolver 401.
 - [x] Manejar estados `rejected`/`cancelled`/`refunded` (marcar orden o registrar evento).
-- [ ] QA manual: reenviar un webhook `approved` ya procesado y uno con monto alterado; verificar que la orden y el carrito no cambien.
+- [x] QA manual: reenviar un webhook `approved` ya procesado y uno con monto alterado; verificar que la orden y el carrito no cambien. (15/11/2026, pago sandbox `189870802422`: monto alterado → orden sigue `PENDING`; monto correcto → `PAID` + carrito vacío; reenvío → sin cambios; firma inválida → 401.)
 
 #### 4.9.3 P0 — Stock y validaciones de checkout/carrito
 - [ ] Validar stock (producto o variante) en `addToCart`, `updateQuantity` y `createOrderFromCart`.
@@ -146,13 +146,13 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [ ] Webhook Clerk: `user.updated` sobrescribe `role` con `public_metadata.role || USER`, degradando admins asignados sólo en DB. Definir una única fuente de verdad del rol (recomendado: `public_metadata` en Clerk) y documentarla.
 - [ ] `updateCategory`: impedir ciclos (asignar como padre a sí misma o a un descendiente).
 - [ ] Escapar `<` en el JSON-LD de `ProductJsonLd` y agregar `biome-ignore` justificado.
-- [ ] `pnpm lint` falla: excluir `.agent/` y `.agents/` en `biome.json` y corregir `src/components/ui/select.tsx`.
-- [ ] Respetar el flujo de capas: `dashboard/usuarios/page.tsx` y `getUsersAction` llaman a `userRepository` directo; `proxy.ts` también importa el repositorio.
+- [ ] `pnpm lint` falla: excluir `.agents/` en `biome.json` y corregir `src/components/ui/select.tsx`.
+- [ ] Respetar el flujo de capas: `dashboard/usuarios/page.tsx` llama a `userRepository` directo; `proxy.ts` también importa el repositorio.
 - [ ] Reducir over-fetching: `productRepository.findAll/findBySlug` incluye `reviews.user` completo (email, `clerkId`); usar `select` mínimo.
 - [ ] Unificar `NEXT_PUBLIC_BASE_URL` (sitemap/JSON-LD) y `NEXT_PUBLIC_APP_URL`; documentar en `.env.example`.
 - [ ] `images.remotePatterns` sólo admite `placehold.co`: definir proveedor de imágenes (p. ej. UploadThing/Cloudinary) para que la carga de productos funcione con URLs reales.
 - [ ] Reemplazar `confirm()` nativo en `CategoryTable` por un `Dialog` accesible.
-- [ ] Eliminar `package-lock.json` (el proyecto usa sólo `pnpm`).
+- [x] Eliminar `package-lock.json` (el proyecto usa sólo `pnpm`).
 
 #### 4.9.6 P2 — Documentación desactualizada
 - [ ] `docs/architecture.md`: secciones 5, 10 y 11 describen el carrito y el admin como pendientes; actualizar al estado real.
