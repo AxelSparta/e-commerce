@@ -30,9 +30,20 @@ export async function createCheckoutPreferenceAction(addressId: string) {
     return { success: false, error: "Unauthorized" };
   }
 
+  let order: Awaited<ReturnType<typeof orderService.createOrderFromCart>>;
   try {
-    const order = await orderService.createOrderFromCart(clerkId, addressId);
+    order = await orderService.createOrderFromCart(clerkId, addressId);
+  } catch (error) {
+    // Errores de negocio (stock, dirección, productos inactivos): se muestran.
+    console.error("Error creating order for checkout:", error);
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "No se pudo crear la orden",
+    };
+  }
 
+  try {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
     const result = await preference.create({

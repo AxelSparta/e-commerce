@@ -58,24 +58,24 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
 
   const handleUpdateQuantity = (itemId: string, newQuantity: number) => {
     startTransition(async () => {
-      try {
-        await updateCartItemQuantityAction(itemId, newQuantity);
-        await Promise.all([fetchCart(), refreshCart()]);
-      } catch (_error) {
-        toast.error("Error al actualizar cantidad");
+      const result = await updateCartItemQuantityAction(itemId, newQuantity);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
+      await Promise.all([fetchCart(), refreshCart()]);
     });
   };
 
   const handleRemoveItem = (itemId: string) => {
     startTransition(async () => {
-      try {
-        await removeCartItemAction(itemId);
-        await Promise.all([fetchCart(), refreshCart()]);
-        toast.success("Producto eliminado del carrito");
-      } catch (_error) {
-        toast.error("Error al eliminar producto");
+      const result = await removeCartItemAction(itemId);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
+      await Promise.all([fetchCart(), refreshCart()]);
+      toast.success("Producto eliminado del carrito");
     });
   };
 
@@ -181,8 +181,12 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
                           onClick={() =>
                             handleUpdateQuantity(item.id, item.quantity + 1)
                           }
-                          disabled={isPending}
-                          className="p-1 hover:bg-muted transition-colors"
+                          disabled={
+                            isPending ||
+                            item.quantity >=
+                              (item.variant?.stock ?? item.product.stock)
+                          }
+                          className="p-1 hover:bg-muted disabled:opacity-50 transition-colors"
                           aria-label="Aumentar cantidad"
                         >
                           <Plus className="w-3 h-3" aria-hidden="true" />

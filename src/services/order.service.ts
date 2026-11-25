@@ -1,6 +1,7 @@
 import { orderRepository } from "@/repositories/order.repository";
 import { cartRepository } from "@/repositories/cart.repository";
 import { userRepository } from "@/repositories/user.repository";
+import { addressRepository } from "@/repositories/address.repository";
 import type { OrderStatus } from "@/generated/prisma/client";
 import type { OrderFindAllFilters } from "@/repositories/order.repository";
 
@@ -34,6 +35,11 @@ export class OrderService {
       throw new Error("Cart is empty");
     }
 
+    const address = await addressRepository.findById(addressId);
+    if (!address || address.userId !== user.id) {
+      throw new Error("La dirección de envío no es válida");
+    }
+
     const inactiveProducts = cart.items.filter(
       (item) => !item.product.isActive,
     );
@@ -43,6 +49,38 @@ export class OrderService {
         .join(", ");
       throw new Error(
         `Los siguientes productos ya no están disponibles: ${names}. Eliminalos del carrito para continuar.`,
+      );
+    }
+
+    const invalidVariants = cart.items.filter(
+      (item) => item.variant && item.variant.productId !== item.productId,
+    );
+    if (invalidVariants.length > 0) {
+      throw new Error(
+        "Hay productos con variantes inválidas en tu carrito. Eliminalos para continuar.",
+      );
+    }
+
+    // Validación previa para no mandar a pagar algo sin stock. El descuento
+    // real ocurre en `confirmPayment`, dentro de la transacción de la orden.
+    const outOfStock = cart.items.filter(
+      (item) => item.quantity > (item.variant?.stock ?? item.product.stock),
+    );
+    if (outOfStock.length > 0) {
+      const details = outOfStock
+        .map((item) => {
+          const name = item.variant
+            ? `${item.product.name} (${item.variant.name})`
+            : item.product.name;
+          const available = Math.max(
+            item.variant?.stock ?? item.product.stock,
+            0,
+          );
+          return `${name}: quedan ${available}`;
+        })
+        .join(", ");
+      throw new Error(
+        `No hay stock suficiente para: ${details}. Ajustá las cantidades para continuar.`,
       );
     }
 
@@ -100,13 +138,31 @@ export class OrderService {
       );
     }
 
-    return orderRepository.updateStatus(orderId, newStatus);
+    // Cancelar una orden pagada devuelve su stock.
+    const { changed } = await orderRepository.transitionStatus(
+      orderId,
+      order.status,
+      newStatus,
+      {
+        stock:
+          order.status === "PAID" && newStatus === "CANCELLED"
+            ? "increment"
+            : undefined,
+      },
+    );
+    if (!changed) {
+      throw new Error("La orden cambió de estado mientras se actualizaba");
+    }
   }
 
   /**
    * Confirma un pago aprobado. Es idempotente: sólo una orden PENDING pasa a
    * PAID, y sólo si monto y moneda coinciden con la orden. Los reintentos del
    * webhook sobre una orden ya procesada no vuelven a vaciar el carrito.
+   *
+   * El stock se descuenta en la misma transacción que el cambio a PAID. Si
+   * otra compra se lo llevó entre el checkout y el pago, la orden igual queda
+   * PAID (el dinero ya se cobró) y se loguea para revisión manual.
    */
   async confirmPayment(
     orderId: string,
@@ -133,13 +189,20 @@ export class OrderService {
       return "amount_mismatch";
     }
 
-    const confirmed = await orderRepository.transitionStatus(
+    const { changed, oversold } = await orderRepository.transitionStatus(
       orderId,
       "PENDING",
       "PAID",
-      payment.paymentId,
+      { paymentId: payment.paymentId, stock: "decrement" },
     );
-    if (!confirmed) return "already_processed";
+    if (!changed) return "already_processed";
+
+    if (oversold.length > 0) {
+      console.error(
+        `Sobreventa en la orden ${orderId} (pago ${payment.paymentId}): ` +
+          `stock negativo en ${oversold.join(", ")}. Requiere revisión manual.`,
+      );
+    }
 
     if (order.user?.clerkId) {
       await cartRepository.clearCart(order.user.clerkId);
@@ -171,10 +234,11 @@ export class OrderService {
       return false;
     }
 
-    const cancelled = await orderRepository.transitionStatus(
+    const { changed: cancelled } = await orderRepository.transitionStatus(
       orderId,
       "PAID",
       "CANCELLED",
+      { stock: "increment" },
     );
     if (cancelled) {
       console.info(
