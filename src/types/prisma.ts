@@ -5,8 +5,9 @@ export type ProductWithImages = Prisma.ProductGetPayload<{
     images: true;
     category: true;
     variants: true;
+    // Del autor sólo se expone el nombre: no mandar email ni clerkId al cliente.
     reviews: {
-      include: { user: true };
+      include: { user: { select: { name: true } } };
     };
   };
 }>;

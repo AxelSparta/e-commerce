@@ -320,9 +320,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center font-bold text-muted-foreground">
-                          {review.user?.name?.[0] ||
-                            review.user?.email?.[0]?.toUpperCase() ||
-                            "U"}
+                          {review.user?.name?.[0]?.toUpperCase() || "U"}
                         </div>
                         <div>
                           <p className="font-semibold text-sm">
