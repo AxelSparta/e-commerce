@@ -3,6 +3,7 @@ import { cartRepository } from "@/repositories/cart.repository";
 import { userRepository } from "@/repositories/user.repository";
 import { addressRepository } from "@/repositories/address.repository";
 import type { OrderStatus } from "@/generated/prisma/client";
+import { toShippingAddress } from "@/lib/shipping-address";
 import type { OrderFindAllFilters } from "@/repositories/order.repository";
 
 export const ORDER_CURRENCY = "ARS";
@@ -26,6 +27,10 @@ const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 };
 
 export class OrderService {
+  /**
+   * Valida el carrito y lo guarda como la orden PENDING del usuario,
+   * reutilizando la que ya tenga sin pagar (ver `upsertPendingForUser`).
+   */
   async createOrderFromCart(clerkId: string, addressId: string) {
     const user = await userRepository.findByClerkId(clerkId);
     if (!user) throw new Error("User not found");
@@ -89,9 +94,10 @@ export class OrderService {
       return acc + Number(price) * item.quantity;
     }, 0);
 
-    const order = await orderRepository.create({
+    const order = await orderRepository.upsertPendingForUser({
       userId: user.id,
       addressId,
+      shippingAddress: toShippingAddress(address),
       totalAmount,
       items: cart.items.map((item) => ({
         productId: item.productId,

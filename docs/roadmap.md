@@ -11,7 +11,7 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 | Perfil de usuario | Completado | Perfil básico y CRUD de direcciones funcional. |
 | Catálogo base | Completado | Listado, búsqueda (Enter-only), filtros y detalle por slug funcional. |
 | Carrito | Completado | Carrito V1 autenticado con persistencia en DB, contador en tiempo real y UI fluida. |
-| Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago, webhook idempotente y control de stock. Faltan los bugs funcionales de 4.9.4. |
+| Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago, webhook idempotente, control de stock y una sola orden pendiente por usuario. Las devoluciones son manuales desde el panel de MP. Falta resolver por qué MP no envía webhooks (4.9.4). |
 | Dashboard admin | Completado | CRUD de productos, órdenes, categorías y listado de usuarios. Server Actions protegidas con `requireAdmin()`. |
 | Hardening post-auditoría | En curso | 4.9.1, 4.9.2 y 4.9.3 resueltos y con QA manual; faltan 4.9.4–4.9.6. |
 | PC Builder | Pendiente | No iniciado. |
@@ -138,16 +138,16 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
   - [x] `addressId` de otro usuario y uno inexistente → "La dirección de envío no es válida", sin crear orden. Probado contra `orderService.createOrderFromCart` (la acción devuelve ese mensaje tal cual), no desde la UI.
 
 #### 4.9.4 P1 — Bugs funcionales del checkout
-- [ ] `src/app/checkout/page.tsx` redirige a `/cart?inactive=1`, ruta que no existe (404). Redirigir a `/products` con aviso o abrir el drawer.
-- [ ] El redirect a sign-in usa `?redirect=`; Clerk espera `redirect_url`.
-- [ ] Cada clic en "Ir a Mercado Pago" crea una nueva orden `PENDING`: reutilizar la orden pendiente del usuario o expirar órdenes abandonadas.
-- [ ] Eliminar o unificar `src/app/api/checkout/preference/route.ts` (código muerto, duplica `createCheckoutPreferenceAction`); mover `currency_id: "ARS"` y `auto_return` a la acción que sí se usa.
-- [ ] Mover la creación de la preferencia de MP a un servicio (`payment.service.ts`) para respetar `Action → Service`.
-- [ ] `/checkout/success` promete un email que no existe: ajustar copy o implementar email transaccional; mostrar el estado real de la orden (`?external_reference`/`payment_id`).
-- [ ] Snapshot de dirección en `Order`: hoy `Address` borrada → `addressId` queda en `NULL` y se pierde el destino de envío.
-- [ ] Cancelar una orden `PAID` desde el admin devuelve el stock pero no el dinero: el pago queda `approved` en MP. Hacer la devolución con la API de MP (`PaymentRefund`) al cancelar, o documentar que se hace a mano desde el panel de MP. Si se hace a mano, el webhook `refunded` llega con la orden ya `CANCELLED` y no debería devolver el stock dos veces (sin probar).
-- [ ] Investigar por qué MP sandbox no envió el webhook del pago `190394369003` (el `notification_url` era correcto y el túnel estaba activo): revisar el historial de notificaciones en el panel de Developers.
-- [ ] Quitar `console.log` en `PaymentForm.tsx` y `AddressDialog.tsx` (las reglas piden `console.info`/`console.error`).
+- [x] `src/app/checkout/page.tsx` redirigía a `/cart?inactive=1` (404). Ahora muestra un aviso con los productos inactivos y un botón a `/products`.
+- [x] El redirect a sign-in usaba `?redirect=`; ahora usa `redirect_url` (checkout y Mis Pedidos).
+- [x] Cada clic en "Ir a Mercado Pago" creaba una nueva orden `PENDING`. Ahora `orderRepository.upsertPendingForUser` reutiliza la orden `PENDING` sin pago del usuario, y la preferencia vence a la hora.
+- [x] Eliminada `src/app/api/checkout/preference/route.ts` (y `createOrderAction`, también sin uso). `currency_id` y `auto_return` (sólo con `https`) están en la preferencia que sí se usa.
+- [x] La creación de la preferencia de MP vive en `src/services/payment.service.ts`.
+- [x] `/checkout/success` ya no promete email: lee la orden por `external_reference` y muestra pagado, confirmando, pendiente o cancelado.
+- [x] Snapshot de dirección en `Order.shippingAddress` (migración `20261124120000_order_shipping_address`, con backfill). El admin la ve en la columna "Envío" de órdenes.
+- [x] Devolución del dinero al cancelar una orden `PAID`: se decidió que sea **manual** desde el panel de MP. En el admin, "Cancelar" sobre una orden pagada abre un diálogo que avisa que no se devuelve el dinero y muestra el pago y el monto a devolver. Si el webhook `refunded` llega con la orden ya `CANCELLED`, no hace nada (`transitionStatus` PAID → CANCELLED no aplica).
+- [ ] Investigar por qué MP sandbox no envió el webhook del pago `190394369003` (el `notification_url` era correcto y el túnel estaba activo). El historial de notificaciones del panel de Developers no muestra ningún envío (24/11/2026). Próximo paso: configurar la URL y el evento "Pagos" en el panel y usar "Simular notificación".
+- [x] Quitados los `console.log` de `PaymentForm.tsx` y `AddressDialog.tsx`.
 
 #### 4.9.5 P1 — Caché, consistencia de datos y calidad
 - [ ] Las mutaciones admin sólo revalidan `/dashboard/*`; el catálogo (`use cache` con `cacheLife("hours")`) queda desactualizado. Usar `cacheTag` en servicios de lectura + `updateTag`/`revalidateTag` en las acciones.

@@ -89,7 +89,6 @@ export function AddressDialog({
         const result = await addUserAddress(
           values as Omit<Address, "id" | "userId" | "createdAt">,
         );
-        console.log(result);
         if (result.success) {
           toast.success("Dirección agregada");
           onOpenChange(false);

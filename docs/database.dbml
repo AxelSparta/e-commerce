@@ -80,6 +80,8 @@ Table cart_items {
 Table orders {
   id uuid [pk]
   user_id uuid
+  address_id uuid
+  shipping_address jsonb [note: 'Copia de la dirección al comprar']
   status OrderStatus
   total_amount decimal
   payment_id varchar

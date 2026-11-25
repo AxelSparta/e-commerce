@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { OrderStatus } from "@/generated/prisma/client";
 import type { Prisma } from "@/generated/prisma/client";
+import type { ShippingAddress } from "@/lib/shipping-address";
 
 export interface OrderMetrics {
   totalOrders: number;
@@ -31,6 +32,7 @@ export interface PaginatedOrders {
     status: OrderStatus;
     totalAmount: Prisma.Decimal;
     paymentId: string | null;
+    shippingAddress: Prisma.JsonValue;
     createdAt: Date;
     user: { name: string | null; email: string } | null;
     items: Array<{
@@ -48,6 +50,7 @@ export interface PaginatedOrders {
 export interface CreateOrderInput {
   userId: string;
   addressId: string;
+  shippingAddress: ShippingAddress;
   totalAmount: Prisma.Decimal | number;
   items: {
     productId: string;
@@ -65,30 +68,66 @@ export interface TransitionResult {
 }
 
 export class OrderRepository {
-  async create(data: CreateOrderInput) {
-    return prisma.order.create({
-      data: {
-        userId: data.userId,
-        addressId: data.addressId,
-        totalAmount: data.totalAmount,
-        status: "PENDING",
-        items: {
-          create: data.items.map((item) => ({
-            productId: item.productId,
-            variantId: item.variantId,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-          })),
-        },
-      },
-      include: {
-        items: {
-          include: {
-            product: true,
-            variant: true,
+  /**
+   * Guarda el carrito como la orden pendiente del usuario. Si ya tiene una
+   * orden PENDING sin pago registrado, la reutiliza reemplazando dirección,
+   * total e items; si no, crea una nueva. Así cada intento de checkout no
+   * deja una orden PENDING abandonada.
+   *
+   * El UPDATE condicional (`status: PENDING, paymentId: null`) evita pisar
+   * una orden que un webhook acaba de pasar a PAID en paralelo.
+   */
+  async upsertPendingForUser(data: CreateOrderInput) {
+    const include = {
+      items: { include: { product: true, variant: true } },
+    } as const;
+    const items = data.items.map((item) => ({
+      productId: item.productId,
+      variantId: item.variantId,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+    }));
+
+    return prisma.$transaction(async (tx) => {
+      const pending = await tx.order.findFirst({
+        where: { userId: data.userId, status: "PENDING", paymentId: null },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      });
+
+      if (pending) {
+        const { count } = await tx.order.updateMany({
+          where: { id: pending.id, status: "PENDING", paymentId: null },
+          data: {
+            addressId: data.addressId,
+            shippingAddress: { ...data.shippingAddress },
+            totalAmount: data.totalAmount,
+            createdAt: new Date(),
           },
+        });
+        if (count === 1) {
+          await tx.orderItem.deleteMany({ where: { orderId: pending.id } });
+          await tx.orderItem.createMany({
+            data: items.map((item) => ({ ...item, orderId: pending.id })),
+          });
+          return tx.order.findUniqueOrThrow({
+            where: { id: pending.id },
+            include,
+          });
+        }
+      }
+
+      return tx.order.create({
+        data: {
+          userId: data.userId,
+          addressId: data.addressId,
+          shippingAddress: { ...data.shippingAddress },
+          totalAmount: data.totalAmount,
+          status: "PENDING",
+          items: { create: items },
         },
-      },
+        include,
+      });
     });
   }
 

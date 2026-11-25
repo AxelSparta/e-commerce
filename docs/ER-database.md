@@ -114,6 +114,8 @@ Relaciones:
 ### Order
 - `id` (PK)
 - `userId` (FK opcional)
+- `addressId` (FK opcional)
+- `shippingAddress` (JSONB, copia de la dirección)
 - `status`
 - `totalAmount`
 - `paymentId`
@@ -121,6 +123,7 @@ Relaciones:
 
 Relaciones:
 - N -> 1 `User`
+- N -> 1 `Address`
 - 1 -> N `OrderItem`
 
 ### OrderItem

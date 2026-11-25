@@ -58,6 +58,8 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 ### `Order`
 - Guarda estado, total y referencia de pago.
 - `userId` es opcional para permitir retención histórica si cambia la relación.
+- `shippingAddress` (JSONB) es una copia de la dirección al momento de la compra, con la forma `ShippingAddress` de `src/lib/shipping-address.ts`. `addressId` se conserva como referencia, pero pasa a `NULL` si el usuario borra la `Address`; la copia no cambia. La migración `20261124120000_order_shipping_address` la completó para las órdenes existentes.
+- Cada usuario tiene como máximo una orden `PENDING` sin pago: `orderRepository.upsertPendingForUser` la reutiliza en cada checkout (reemplaza dirección, total e items) en vez de crear otra.
 
 ### `OrderItem`
 - Snapshot transaccional del contenido comprado.
@@ -109,3 +111,4 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - Marzo 2026: modelo base del MVP con usuarios, catálogo, carrito, órdenes, direcciones y reviews.
 - 09 de abril de 2026: documentación alineada con el estado real del esquema y del dominio de carrito.
 - 22 de noviembre de 2026: constraint único en `CartItem` y reglas de stock (Fase 4.9.3).
+- 24 de noviembre de 2026: `Order.shippingAddress` y reutilización de la orden `PENDING` (Fase 4.9.4).

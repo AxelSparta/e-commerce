@@ -29,7 +29,7 @@ pnpm tsx src/prisma/seed.ts  # seed (requiere Neon)
 src/
   app/            Rutas: (dashboard), /products, /profile, /checkout, /sign-in, /sign-up, /api
   actions/        Server Actions (cart, order, user, admin.*)
-  services/       Reglas de negocio (address, cart, category, order, product, user)
+  services/       Reglas de negocio (address, cart, category, order, payment, product, user)
   repositories/   Acceso a Prisma exclusivamente (6 repos)
   components/     UI compartida: ui/, profile/, products/, icons/
   lib/            Singletons (prisma.ts) y utilidades
