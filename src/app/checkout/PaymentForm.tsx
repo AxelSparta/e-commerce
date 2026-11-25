@@ -21,7 +21,6 @@ export function PaymentForm({ addressId, onBack }: PaymentFormProps) {
     try {
       const result = await createCheckoutPreferenceAction(addressId);
 
-      console.log("Checkout preference result:", result);
       if (!result.success || !result.initPoint) {
         throw new Error(
           result.error || "Error al crear la preferencia de pago",

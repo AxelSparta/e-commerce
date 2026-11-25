@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { formatPrice } from "@/lib/utils";
 import { updateOrderStatusAction } from "@/actions/admin.orders.actions";
 import { toast } from "sonner";
@@ -15,6 +23,8 @@ interface OrderRow {
   status: OrderStatus;
   totalAmount: number;
   paymentId: string | null;
+  /** Dirección de envío ya formateada; null en órdenes sin copia. */
+  shipping: string | null;
   createdAt: Date;
   user: { name: string | null; email: string } | null;
   items: Array<{
@@ -80,6 +90,9 @@ export function OrdersTable({
 }: OrdersTableProps) {
   const router = useRouter();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  // Orden PAID a punto de cancelarse: se confirma en un diálogo porque la
+  // devolución del dinero se hace a mano desde Mercado Pago.
+  const [paidToCancel, setPaidToCancel] = useState<OrderRow | null>(null);
 
   function navigate(params: Record<string, string | undefined>) {
     const sp = new URLSearchParams();
@@ -144,6 +157,7 @@ export function OrdersTable({
             <tr className="border-b">
               <th className="text-left px-4 py-3 font-medium">Pedido</th>
               <th className="text-left px-4 py-3 font-medium">Cliente</th>
+              <th className="text-left px-4 py-3 font-medium">Envío</th>
               <th className="text-left px-4 py-3 font-medium">Fecha</th>
               <th className="text-right px-4 py-3 font-medium">Total</th>
               <th className="text-center px-4 py-3 font-medium">Estado</th>
@@ -154,7 +168,7 @@ export function OrdersTable({
             {orders.length === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={7}
                   className="px-4 py-12 text-center text-muted-foreground"
                 >
                   No hay órdenes {currentStatus ? "con este estado" : "aún"}
@@ -180,6 +194,9 @@ export function OrdersTable({
                           {order.user?.email ?? "—"}
                         </p>
                       </div>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground max-w-56">
+                      {order.shipping ?? "Sin dirección registrada"}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {order.createdAt.toLocaleDateString("es-AR", {
@@ -210,7 +227,10 @@ export function OrdersTable({
                               variant="ghost"
                               size="sm"
                               onClick={() =>
-                                handleUpdateStatus(order.id, t.status)
+                                order.status === "PAID" &&
+                                t.status === "CANCELLED"
+                                  ? setPaidToCancel(order)
+                                  : handleUpdateStatus(order.id, t.status)
                               }
                               disabled={updatingId === order.id}
                               className="text-xs"
@@ -251,6 +271,60 @@ export function OrdersTable({
           )}
         </div>
       )}
+
+      <Dialog
+        open={paidToCancel !== null}
+        onOpenChange={(open) => !open && setPaidToCancel(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              ¿Cancelar la orden #{paidToCancel?.id.slice(0, 8).toUpperCase()}?
+            </DialogTitle>
+            <DialogDescription>
+              La orden ya está pagada. Cancelarla devuelve los productos al
+              stock, pero no le devuelve el dinero al comprador.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="text-sm space-y-2">
+            <p>
+              Antes de cancelar, hacé la devolución desde el panel de Mercado
+              Pago buscando el pago{" "}
+              <span className="font-mono font-bold">
+                {paidToCancel?.paymentId ?? "—"}
+              </span>{" "}
+              por{" "}
+              <span className="font-bold">
+                {paidToCancel ? formatPrice(paidToCancel.totalAmount) : ""}
+              </span>
+              .
+            </p>
+            <p className="text-muted-foreground">
+              Si Mercado Pago avisa la devolución, la orden se cancela sola. Si
+              ya la cancelaste acá, ese aviso no cambia nada.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPaidToCancel(null)}>
+              Volver
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={updatingId !== null}
+              onClick={async () => {
+                if (!paidToCancel) return;
+                await handleUpdateStatus(paidToCancel.id, "CANCELLED");
+                setPaidToCancel(null);
+              }}
+            >
+              {updatingId !== null && (
+                <Loader2 className="size-3 animate-spin mr-1" />
+              )}
+              Ya devolví el pago, cancelar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

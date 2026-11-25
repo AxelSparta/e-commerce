@@ -1,4 +1,8 @@
 import { connection } from "next/server";
+import {
+  formatShippingAddress,
+  parseShippingAddress,
+} from "@/lib/shipping-address";
 import { orderService } from "@/services/order.service";
 import { OrdersTable } from "./OrdersTable";
 
@@ -27,14 +31,18 @@ export default async function OrdenesPage({
     pageSize: 10,
   });
 
-  const serializedOrders = data.orders.map((o) => ({
-    ...o,
-    totalAmount: Number(o.totalAmount),
-    items: o.items.map((i) => ({
-      ...i,
-      unitPrice: Number(i.unitPrice),
-    })),
-  }));
+  const serializedOrders = data.orders.map(({ shippingAddress, ...o }) => {
+    const address = parseShippingAddress(shippingAddress);
+    return {
+      ...o,
+      shipping: address ? formatShippingAddress(address) : null,
+      totalAmount: Number(o.totalAmount),
+      items: o.items.map((i) => ({
+        ...i,
+        unitPrice: Number(i.unitPrice),
+      })),
+    };
+  });
 
   return (
     <div className="space-y-6">

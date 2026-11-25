@@ -12,7 +12,7 @@ export default async function OrdersPage() {
   const { userId: clerkId } = await auth();
 
   if (!clerkId) {
-    redirect("/sign-in?redirect=/profile/orders");
+    redirect("/sign-in?redirect_url=/profile/orders");
   }
 
   const orders = await orderService.getOrders(clerkId);
