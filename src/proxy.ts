@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { userRepository } from "./repositories/user.repository";
-import { Role } from "./generated/prisma/client";
+import { Role } from "@/generated/prisma/client";
+import { userService } from "@/services/user.service";
 
 const isDashboardRoute = createRouteMatcher(["/dashboard(.*)"]);
 
@@ -26,8 +26,8 @@ export default clerkMiddleware(async (auth, req) => {
       return NextResponse.redirect(signInUrl);
     }
 
-    // Fetch user from DB to check their role.
-    const user = await userRepository.findByClerkId(userId);
+    // El rol vive sólo en la DB (fuente de verdad única, ver userService.syncUser).
+    const user = await userService.getUserByClerkId(userId);
 
     // If user is not an ADMIN, redirect them away from the dashboard.
     if (!user || user.role !== Role.ADMIN) {

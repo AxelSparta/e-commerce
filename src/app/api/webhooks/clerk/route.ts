@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
 import { userService } from "@/services/user.service";
-import { Role } from "@/generated/prisma/client";
 import { Webhook } from "svix";
 
 import type { WebhookEvent } from "@clerk/nextjs/server";
@@ -52,14 +51,13 @@ export async function POST(req: Request) {
   switch (eventType) {
     case "user.created":
     case "user.updated": {
-      const { email_addresses, first_name, last_name, public_metadata } =
-        evt.data;
+      // El rol no se lee de Clerk: vive sólo en la DB (ver userService.syncUser).
+      const { email_addresses, first_name, last_name } = evt.data;
       const email = email_addresses[0]?.email_address;
       const name = `${first_name} ${last_name}`.trim();
-      const role = (public_metadata?.role as Role) || Role.USER;
 
       if (id && email) {
-        await userService.syncUser(id, email, name, role);
+        await userService.syncUser(id, email, name);
         console.info(`[webhook] user synced: ${id}`);
       }
       break;

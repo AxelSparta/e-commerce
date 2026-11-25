@@ -1,20 +1,20 @@
-import { Role } from "@/generated/prisma/client";
 import { userRepository } from "@/repositories/user.repository";
 
 export class UserService {
-  async syncUser(
-    clerkId: string,
-    email: string,
-    name?: string,
-    role: Role = Role.USER,
-  ) {
+  /**
+   * Sincroniza email y nombre desde Clerk. El rol NO se sincroniza: la DB es
+   * la única fuente de verdad (los usuarios nuevos nacen USER por default del
+   * schema y un ADMIN se asigna en la tabla User). Antes, cada user.updated
+   * pisaba el rol con public_metadata.role y degradaba a los admins.
+   */
+  async syncUser(clerkId: string, email: string, name?: string) {
     const existingUser = await userRepository.findByClerkId(clerkId);
 
     if (existingUser) {
-      return userRepository.update(clerkId, { email, name, role });
+      return userRepository.update(clerkId, { email, name });
     }
 
-    return userRepository.create({ clerkId, email, name, role });
+    return userRepository.create({ clerkId, email, name });
   }
 
   async getUserByClerkId(clerkId: string) {
