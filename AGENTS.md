@@ -49,9 +49,11 @@ src/
 ## Auth y RBAC
 - `auth()` de `@clerk/nextjs/server` para identidad server-side.
 - `src/proxy.ts` protege `/dashboard` → requiere rol `ADMIN`.
-- Roles: `USER` (default), `ADMIN` (enum en Prisma).
-- Webhook `/api/webhooks/clerk` sincroniza usuarios con tabla `User`.
-- Variables Clerk en `.env.local`: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET`, URLs de redirección.
+- Roles: `USER` (default), `ADMIN` (enum en Prisma). **La única fuente de verdad del rol es la tabla `User`**: un admin se asigna en la DB. Clerk `public_metadata.role` no se usa.
+- Webhook `/api/webhooks/clerk` sincroniza email y nombre con la tabla `User` (nunca el rol).
+- Server Actions admin: `requireAdmin()` de `src/lib/auth.ts` (el proxy deja pasar los POST de Server Actions).
+- Errores de negocio con mensaje para el usuario: `BusinessError` (`src/lib/errors.ts`); `toActionError` los expone tal cual.
+- Variables Clerk en `.env`: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET`, URLs de redirección.
 
 ## Base de datos
 - Schema: `src/prisma/schema.prisma`
@@ -79,6 +81,8 @@ src/
 ## Caché y rendimiento
 - Priorizar Server Components para lecturas.
 - `revalidatePath` tras mutaciones.
+- Lecturas con `use cache` llevan `cacheTag` (`src/lib/cache-tags.ts`). Al mutar: `updateTag` en Server Actions, `revalidateTag(tag, { expire: 0 })` en Route Handlers (webhooks).
+- URL pública del sitio: `SITE_URL` de `src/lib/site-url.ts` (variable `NEXT_PUBLIC_APP_URL`).
 - `cache: "no-store"` cuando no deba cachearse.
 - Evitar patrones incompatibles con React Compiler.
 - Next.js 16 Cache Components y PPR activados.
@@ -102,4 +106,4 @@ src/
 - `docs/database.md`, `docs/ER-database.md` - modelo de datos
 - `docs/checkout-flow.md` - flujo de pago
 
-_Última actualización: 17 de mayo de 2026_
+_Última actualización: 24 de noviembre de 2026_

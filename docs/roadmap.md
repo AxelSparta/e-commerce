@@ -13,7 +13,7 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 | Carrito | Completado | Carrito V1 autenticado con persistencia en DB, contador en tiempo real y UI fluida. |
 | Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago, webhook idempotente, control de stock y una sola orden pendiente por usuario. Las devoluciones son manuales desde el panel de MP. Falta resolver por qué MP no envía webhooks (4.9.4). |
 | Dashboard admin | Completado | CRUD de productos, órdenes, categorías y listado de usuarios. Server Actions protegidas con `requireAdmin()`. |
-| Hardening post-auditoría | En curso | 4.9.1, 4.9.2 y 4.9.3 resueltos y con QA manual; faltan 4.9.4–4.9.6. |
+| Hardening post-auditoría | En curso | 4.9.1–4.9.3 cerrados. 4.9.4 y 4.9.5 resueltos salvo los webhooks de MP y el proveedor de imágenes (Cloudinary, slice propio). Falta 4.9.6 (docs). |
 | PC Builder | Pendiente | No iniciado. |
 
 ## Objetivos de ingeniería
@@ -150,16 +150,16 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [x] Quitados los `console.log` de `PaymentForm.tsx` y `AddressDialog.tsx`.
 
 #### 4.9.5 P1 — Caché, consistencia de datos y calidad
-- [ ] Las mutaciones admin sólo revalidan `/dashboard/*`; el catálogo (`use cache` con `cacheLife("hours")`) queda desactualizado. Usar `cacheTag` en servicios de lectura + `updateTag`/`revalidateTag` en las acciones.
-- [ ] Webhook Clerk: `user.updated` sobrescribe `role` con `public_metadata.role || USER`, degradando admins asignados sólo en DB. Definir una única fuente de verdad del rol (recomendado: `public_metadata` en Clerk) y documentarla.
-- [ ] `updateCategory`: impedir ciclos (asignar como padre a sí misma o a un descendiente).
-- [ ] Escapar `<` en el JSON-LD de `ProductJsonLd` y agregar `biome-ignore` justificado.
-- [ ] `pnpm lint` falla: excluir `.agents/` en `biome.json` y corregir `src/components/ui/select.tsx`.
-- [ ] Respetar el flujo de capas: `dashboard/usuarios/page.tsx` llama a `userRepository` directo; `proxy.ts` también importa el repositorio.
-- [ ] Reducir over-fetching: `productRepository.findAll/findBySlug` incluye `reviews.user` completo (email, `clerkId`); usar `select` mínimo.
-- [ ] Unificar `NEXT_PUBLIC_BASE_URL` (sitemap/JSON-LD) y `NEXT_PUBLIC_APP_URL`; documentar en `.env.example`.
-- [ ] `images.remotePatterns` sólo admite `placehold.co`: definir proveedor de imágenes (p. ej. UploadThing/Cloudinary) para que la carga de productos funcione con URLs reales.
-- [ ] Reemplazar `confirm()` nativo en `CategoryTable` por un `Dialog` accesible.
+- [x] Caché del catálogo: `cacheTag` (`products`/`categories`) en las lecturas; `updateTag` en las acciones admin (productos, categorías, cambio de estado de órdenes) y `revalidateTag(..., { expire: 0 })` en el webhook de MP cuando cambia el stock.
+- [x] Rol: la única fuente de verdad es la tabla `User` (decisión del 24/11/2026). El webhook de Clerk sólo sincroniza email y nombre. Documentado en `AGENTS.md`.
+- [x] `updateCategory` rechaza ciclos (con `BusinessError`) y el selector de padre excluye la categoría y sus descendientes.
+- [x] JSON-LD con `<` escapado como `\u003c` y `biome-ignore` justificado.
+- [x] `pnpm lint` pasa: `.agents/` excluido en `biome.json` y `select.tsx` corregido.
+- [x] `dashboard/usuarios/page.tsx` y `proxy.ts` usan `userService`.
+- [x] Las consultas de productos traen del autor de cada reseña sólo `name`.
+- [x] Todo usa `SITE_URL` (`NEXT_PUBLIC_APP_URL`); `NEXT_PUBLIC_BASE_URL` no existía en ningún entorno. `.env.example` ahora está versionado y documenta la variable.
+- [ ] `images.remotePatterns` sólo admite `placehold.co`. Proveedor elegido: **Cloudinary** (24/11/2026). Se hace como slice propio (subida desde el admin, variables nuevas, `remotePatterns`).
+- [x] `CategoryTable` confirma el borrado con un `Dialog` en vez de `confirm()`.
 - [x] Eliminar `package-lock.json` (el proyecto usa sólo `pnpm`).
 
 #### 4.9.6 P2 — Documentación desactualizada
