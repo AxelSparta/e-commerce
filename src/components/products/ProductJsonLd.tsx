@@ -1,6 +1,5 @@
-import Script from "next/script";
+import { SITE_URL as url } from "@/lib/site-url";
 
-const url = process.env.NEXT_PUBLIC_BASE_URL || "https://axlforge.com";
 interface ProductJsonLdProps {
   name: string;
   description: string | null;
@@ -41,10 +40,12 @@ export function ProductJsonLd({
   };
 
   return (
-    <Script
-      id={`product-jsonld-${slug}`}
+    <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD requiere el JSON crudo en el script; `<` se escapa como \u003c para que un texto con `</script>` no cierre la etiqueta.
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+      }}
     />
   );
 }
