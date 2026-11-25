@@ -4,7 +4,8 @@ import {
   type ProductFilters,
   type UpdateProductInput,
 } from "@/repositories/product.repository";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 
 function serializeProduct(
   product: Awaited<ReturnType<typeof productRepository.findAll>>[number],
@@ -23,6 +24,7 @@ export const productService = {
   async getProducts(filters: ProductFilters = {}) {
     "use cache";
     cacheLife("minutes");
+    cacheTag(CACHE_TAGS.PRODUCTS, CACHE_TAGS.CATEGORIES);
     const products = await productRepository.findAll(filters);
     return products.map(serializeProduct);
   },
@@ -30,6 +32,7 @@ export const productService = {
   async getProductBySlug(slug: string) {
     "use cache";
     cacheLife("hours");
+    cacheTag(CACHE_TAGS.PRODUCTS, CACHE_TAGS.CATEGORIES);
     const product = await productRepository.findBySlug(slug);
     if (!product) return null;
     return serializeProduct(product);
@@ -38,6 +41,7 @@ export const productService = {
   async getProductById(id: string) {
     "use cache";
     cacheLife("minutes");
+    cacheTag(CACHE_TAGS.PRODUCTS, CACHE_TAGS.CATEGORIES);
     const product = await productRepository.findById(id);
     if (!product) return null;
     return serializeProduct(product);

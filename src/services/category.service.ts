@@ -3,19 +3,22 @@ import type {
   CreateCategoryInput,
   UpdateCategoryInput,
 } from "@/repositories/category.repository";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { BusinessError } from "@/lib/errors";
 
 export const categoryService = {
   async getCategories() {
     "use cache";
     cacheLife("hours");
+    cacheTag(CACHE_TAGS.CATEGORIES);
     return categoryRepository.findAll();
   },
 
   async getCategoryBySlug(slug: string) {
     "use cache";
     cacheLife("hours");
+    cacheTag(CACHE_TAGS.CATEGORIES);
     return categoryRepository.findBySlug(slug);
   },
 

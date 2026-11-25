@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin, toActionError } from "@/lib/auth";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { productService } from "@/services/product.service";
 import type {
   CreateProductInput,
@@ -27,6 +28,7 @@ export async function createProductAction(data: CreateProductInput) {
     await requireAdmin();
     const product = await productService.createProduct(data);
     revalidatePath("/dashboard/productos");
+    updateTag(CACHE_TAGS.PRODUCTS);
     return { success: true, data: product };
   } catch (error) {
     console.error("Error al crear producto:", error);
@@ -45,6 +47,7 @@ export async function updateProductAction(
     await requireAdmin();
     const product = await productService.updateProduct(id, data);
     revalidatePath("/dashboard/productos");
+    updateTag(CACHE_TAGS.PRODUCTS);
     return { success: true, data: product };
   } catch (error) {
     console.error("Error al actualizar producto:", error);
@@ -60,6 +63,7 @@ export async function toggleProductAction(id: string) {
     await requireAdmin();
     const result = await productService.toggleProductActive(id);
     revalidatePath("/dashboard/productos");
+    updateTag(CACHE_TAGS.PRODUCTS);
     return { success: true, data: result };
   } catch (error) {
     console.error("Error al cambiar estado del producto:", error);

@@ -1,7 +1,9 @@
 import { client } from "@/lib/mercadopago";
 import { Payment } from "mercadopago";
 import { orderService } from "@/services/order.service";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export async function POST(req: Request) {
@@ -92,17 +94,27 @@ export async function POST(req: Request) {
       }
 
       switch (data.status) {
-        case "approved":
-          await orderService.confirmPayment(orderId, {
+        case "approved": {
+          const result = await orderService.confirmPayment(orderId, {
             paymentId,
             amount: data.transaction_amount ?? 0,
             currency: data.currency_id ?? "",
           });
+          // El pago descontó stock: que el catálogo no muestre el anterior.
+          if (result === "confirmed") {
+            revalidateTag(CACHE_TAGS.PRODUCTS, { expire: 0 });
+          }
           break;
+        }
         case "refunded":
-        case "charged_back":
-          await orderService.cancelRefundedPayment(orderId, paymentId);
+        case "charged_back": {
+          const cancelled = await orderService.cancelRefundedPayment(
+            orderId,
+            paymentId,
+          );
+          if (cancelled) revalidateTag(CACHE_TAGS.PRODUCTS, { expire: 0 });
           break;
+        }
         default:
           // rejected/cancelled/pending/in_process: la orden queda PENDING
           // porque el comprador puede reintentar el pago con la misma preferencia.
