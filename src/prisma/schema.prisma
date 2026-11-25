@@ -135,6 +135,9 @@ model CartItem {
   variant    ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   variantId  String?
 
+  // La migración crea el índice con NULLS NOT DISTINCT para que también
+  // cubra items sin variante (variantId NULL).
+  @@unique([cartId, productId, variantId])
   @@index([cartId])
   @@index([productId])
 }

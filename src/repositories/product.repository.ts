@@ -193,6 +193,25 @@ export const productRepository = {
     });
   },
 
+  /**
+   * Datos mínimos para validar una línea de carrito. Si se pasa `variantId`,
+   * sólo devuelve la variante si pertenece al producto.
+   */
+  findForCart(id: string, variantId?: string) {
+    return prisma.product.findUnique({
+      where: { id },
+      select: {
+        name: true,
+        isActive: true,
+        stock: true,
+        variants: {
+          where: { id: variantId ?? "" },
+          select: { id: true, name: true, stock: true },
+        },
+      },
+    });
+  },
+
   async isActive(id: string) {
     const product = await prisma.product.findUnique({
       where: { id },

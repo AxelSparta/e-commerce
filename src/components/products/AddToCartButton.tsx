@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/hooks/use-cart";
 
 interface AddToCartButtonProps {
-  // ... (omitting interface for brevity in replace call, but keeping it in the final string)
   productId: string;
   disabled?: boolean;
   className?: string;
@@ -40,14 +39,13 @@ export function AddToCartButton({
 
   const handleAddToCart = () => {
     startTransition(async () => {
-      try {
-        await addToCartAction(productId);
-        await refreshCart();
-        toast.success("Producto añadido al carrito");
-      } catch (error) {
-        toast.error("Error al añadir al carrito. ¿Has iniciado sesión?");
-        console.error(error);
+      const result = await addToCartAction(productId);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
+      await refreshCart();
+      toast.success("Producto añadido al carrito");
     });
   };
 

@@ -104,6 +104,7 @@ Relaciones:
 - `productId` (FK)
 - `variantId` (FK opcional)
 - `quantity`
+- Único `(cartId, productId, variantId)` con `NULLS NOT DISTINCT`
 
 Relaciones:
 - N -> 1 `Cart`

@@ -44,6 +44,7 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 
 ### `ProductVariant`
 - Variantes opcionales por producto con stock y precio propio.
+- Si una línea de carrito/orden tiene variante, el stock que cuenta es el de la variante; si no, el `Product.stock`.
 - Puede ser referenciada por `CartItem` y `OrderItem`.
 
 ### `Cart`
@@ -52,7 +53,7 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 
 ### `CartItem`
 - Une carrito, producto y variante opcional.
-- Hoy no tiene constraint único sobre `(cartId, productId, variantId)`, por lo que el dominio debe cuidar duplicados desde servicio/repositorio.
+- Constraint único `(cartId, productId, variantId)` creado con `NULLS NOT DISTINCT` (PostgreSQL 15+): también evita duplicados de items sin variante. Prisma no expresa esa cláusula, por eso vive en la migración `20261122120000_cart_item_unique`.
 
 ### `Order`
 - Guarda estado, total y referencia de pago.
@@ -75,6 +76,7 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - `User.clerkId` único.
 - `Product.slug` único.
 - `Cart.userId` único.
+- `CartItem (cartId, productId, variantId)` único, `NULLS NOT DISTINCT`.
 - Índices definidos para relaciones frecuentes como `Category.parentId`, `Product.categoryId`, `Order.userId`, `Review.productId` y tablas intermedias.
 
 ## 6. Flujo operativo con Prisma
@@ -93,10 +95,17 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - Los servicios validan ownership y permisos antes de mutar.
 - Las acciones capturan errores, registran contexto y revalidan rutas cuando corresponde.
 
-## 9. Estado frente al roadmap
+## 9. Stock
+- Se valida (sin reservar) al agregar al carrito, al subir cantidades y al crear la orden.
+- Se descuenta en `orderRepository.transitionStatus` dentro de la misma transacción que pasa la orden de `PENDING` a `PAID`.
+- Se devuelve al cancelar una orden `PAID` (cancelación desde el admin o devolución/contracargo en Mercado Pago).
+- Si entre el checkout y el pago otra compra consumió el stock, la orden igual pasa a `PAID` (el pago ya se cobró), el stock queda negativo y se registra un `console.error` de sobreventa para revisión manual.
+
+## 10. Estado frente al roadmap
 - El modelo ya soporta catálogo, carrito autenticado, órdenes, direcciones, reviews y RBAC.
 - El mayor gap no está en el esquema sino en las capas superiores del flujo de carrito, checkout y admin.
 
-## 10. Historial
+## 11. Historial
 - Marzo 2026: modelo base del MVP con usuarios, catálogo, carrito, órdenes, direcciones y reviews.
 - 09 de abril de 2026: documentación alineada con el estado real del esquema y del dominio de carrito.
+- 22 de noviembre de 2026: constraint único en `CartItem` y reglas de stock (Fase 4.9.3).

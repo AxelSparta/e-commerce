@@ -71,6 +71,10 @@ Table cart_items {
   product_id uuid
   variant_id uuid
   quantity int
+
+  indexes {
+    (cart_id, product_id, variant_id) [unique, note: 'NULLS NOT DISTINCT']
+  }
 }
 
 Table orders {

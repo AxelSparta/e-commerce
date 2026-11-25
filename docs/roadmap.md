@@ -11,9 +11,9 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 | Perfil de usuario | Completado | Perfil básico y CRUD de direcciones funcional. |
 | Catálogo base | Completado | Listado, búsqueda (Enter-only), filtros y detalle por slug funcional. |
 | Carrito | Completado | Carrito V1 autenticado con persistencia en DB, contador en tiempo real y UI fluida. |
-| Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago. Falta idempotencia, validación de monto y control de stock (ver Fase 4.9). |
-| Dashboard admin | Completado con deuda | CRUD de productos, órdenes, categorías y listado de usuarios. Las Server Actions admin no verifican rol `ADMIN` (ver 4.9.1). |
-| Hardening post-auditoría | Pendiente | Fase 4.9: seguridad, integridad de pagos/stock, caché y docs. |
+| Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago, webhook idempotente y control de stock. Faltan los bugs funcionales de 4.9.4. |
+| Dashboard admin | Completado | CRUD de productos, órdenes, categorías y listado de usuarios. Server Actions protegidas con `requireAdmin()`. |
+| Hardening post-auditoría | En curso | 4.9.1, 4.9.2 y 4.9.3 resueltos y con QA manual; faltan 4.9.4–4.9.6. |
 | PC Builder | Pendiente | No iniciado. |
 
 ## Objetivos de ingeniería
@@ -125,11 +125,17 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [x] QA manual: reenviar un webhook `approved` ya procesado y uno con monto alterado; verificar que la orden y el carrito no cambien. (15/11/2026, pago sandbox `189870802422`: monto alterado → orden sigue `PENDING`; monto correcto → `PAID` + carrito vacío; reenvío → sin cambios; firma inválida → 401.)
 
 #### 4.9.3 P0 — Stock y validaciones de checkout/carrito
-- [ ] Validar stock (producto o variante) en `addToCart`, `updateQuantity` y `createOrderFromCart`.
-- [ ] Descontar stock en una transacción al confirmar el pago (o reservarlo al crear la orden) y evitar sobreventa.
-- [ ] Validar `quantity` entero > 0 en server (hoy `addItem` acepta cualquier número) y que `variantId` pertenezca al `productId`.
-- [ ] Validar que `addressId` pertenezca al usuario en `createOrderFromCart`.
-- [ ] Agregar constraint único `(cartId, productId, variantId)` en `CartItem` (pendiente desde `docs/database.md`).
+- [x] Validar stock (producto o variante) en `addToCart`, `updateQuantity` y `createOrderFromCart`.
+- [x] Descontar stock en la misma transacción que `PENDING → PAID` y devolverlo al cancelar una orden `PAID`. Sin reserva: si otra compra se lleva el stock entre el checkout y el pago, se loguea la sobreventa para revisión manual (reservar al crear la orden requiere antes resolver las órdenes `PENDING` duplicadas de 4.9.4).
+- [x] Validar `quantity` entero entre 1 y 99 en server (Zod, `src/lib/validations/cart.ts`) y que `variantId` pertenezca al `productId`.
+- [x] Validar que `addressId` pertenezca al usuario en `createOrderFromCart`.
+- [x] Agregar constraint único `(cartId, productId, variantId)` en `CartItem` con `NULLS NOT DISTINCT` (migración `20261122120000_cart_item_unique`, fusiona duplicados existentes).
+- [x] QA manual (24/11/2026, orden `ade84046…`, pago sandbox `190394369003`, 3 × "Placa madre" con stock 3):
+  - [x] Pagar con el stock justo → orden `PAID` y stock 3 → 0. MP no envió el webhook (no llegó al túnel), así que se simuló firmado contra `localhost:3000`.
+  - [x] Reenviar el webhook → 200, el stock no volvió a bajar.
+  - [x] Cancelar la orden `PAID` desde el admin → `CANCELLED` y stock 0 → 3. En MP el pago sigue `approved`, sin devolución.
+  - [x] Superar el stock desde el carrito → toast "Sólo quedan N unidades…" (probado por el usuario).
+  - [x] `addressId` de otro usuario y uno inexistente → "La dirección de envío no es válida", sin crear orden. Probado contra `orderService.createOrderFromCart` (la acción devuelve ese mensaje tal cual), no desde la UI.
 
 #### 4.9.4 P1 — Bugs funcionales del checkout
 - [ ] `src/app/checkout/page.tsx` redirige a `/cart?inactive=1`, ruta que no existe (404). Redirigir a `/products` con aviso o abrir el drawer.
@@ -139,6 +145,8 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [ ] Mover la creación de la preferencia de MP a un servicio (`payment.service.ts`) para respetar `Action → Service`.
 - [ ] `/checkout/success` promete un email que no existe: ajustar copy o implementar email transaccional; mostrar el estado real de la orden (`?external_reference`/`payment_id`).
 - [ ] Snapshot de dirección en `Order`: hoy `Address` borrada → `addressId` queda en `NULL` y se pierde el destino de envío.
+- [ ] Cancelar una orden `PAID` desde el admin devuelve el stock pero no el dinero: el pago queda `approved` en MP. Hacer la devolución con la API de MP (`PaymentRefund`) al cancelar, o documentar que se hace a mano desde el panel de MP. Si se hace a mano, el webhook `refunded` llega con la orden ya `CANCELLED` y no debería devolver el stock dos veces (sin probar).
+- [ ] Investigar por qué MP sandbox no envió el webhook del pago `190394369003` (el `notification_url` era correcto y el túnel estaba activo): revisar el historial de notificaciones en el panel de Developers.
 - [ ] Quitar `console.log` en `PaymentForm.tsx` y `AddressDialog.tsx` (las reglas piden `console.info`/`console.error`).
 
 #### 4.9.5 P1 — Caché, consistencia de datos y calidad
@@ -177,4 +185,4 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 ## Criterio de priorización actual
 Fase 4 completada funcionalmente, pero la auditoría detectó fallas de seguridad e integridad. **Antes de iniciar la Fase 5 (PC Builder) se debe cerrar la Fase 4.9**, en orden: 4.9.1 → 4.9.2 → 4.9.3 → 4.9.4, y luego 4.9.5/4.9.6. La CI con `pnpm lint` y `pnpm build` conviene sumarla junto a 4.9.5.
 
-_Última actualización: 13 de octubre de 2026_
+_Última actualización: 24 de noviembre de 2026_

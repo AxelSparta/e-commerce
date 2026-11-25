@@ -57,6 +57,13 @@ export interface CreateOrderInput {
   }[];
 }
 
+export interface TransitionResult {
+  /** `true` si esta llamada hizo el cambio de estado. */
+  changed: boolean;
+  /** Items que quedaron con stock negativo tras descontar. */
+  oversold: string[];
+}
+
 export class OrderRepository {
   async create(data: CreateOrderInput) {
     return prisma.order.create({
@@ -85,32 +92,65 @@ export class OrderRepository {
     });
   }
 
-  async updateStatus(id: string, status: OrderStatus, paymentId?: string) {
-    return prisma.order.update({
-      where: { id },
-      data: {
-        status,
-        paymentId,
-      },
-    });
-  }
-
   /**
-   * Cambia el estado sólo si la orden sigue en `from`. Al ser un único
-   * UPDATE condicional, dos webhooks concurrentes no pueden aplicar la misma
-   * transición dos veces. Devuelve `true` si esta llamada hizo el cambio.
+   * Cambia el estado sólo si la orden sigue en `from`. Al ser un UPDATE
+   * condicional dentro de una transacción, dos webhooks concurrentes no pueden
+   * aplicar la misma transición (ni mover el stock) dos veces.
+   *
+   * Con `stock`, en la misma transacción descuenta (`decrement`) o devuelve
+   * (`increment`) el stock de cada item: de la variante si la tiene, si no del
+   * producto. `oversold` lista los items que quedaron con stock negativo.
    */
   async transitionStatus(
     id: string,
     from: OrderStatus,
     to: OrderStatus,
-    paymentId?: string,
-  ) {
-    const { count } = await prisma.order.updateMany({
-      where: { id, status: from },
-      data: { status: to, paymentId },
+    options: { paymentId?: string; stock?: "decrement" | "increment" } = {},
+  ): Promise<TransitionResult> {
+    const { paymentId, stock } = options;
+
+    return prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id, status: from },
+        data: { status: to, paymentId },
+      });
+      if (count === 0) return { changed: false, oversold: [] };
+      if (!stock) return { changed: true, oversold: [] };
+
+      const items = await tx.orderItem.findMany({
+        where: { orderId: id },
+        select: { productId: true, variantId: true, quantity: true },
+      });
+
+      const oversold: string[] = [];
+      for (const item of items) {
+        const change = { stock: { [stock]: item.quantity } };
+
+        if (item.variantId) {
+          const variant = await tx.productVariant.update({
+            where: { id: item.variantId },
+            data: change,
+            select: {
+              stock: true,
+              name: true,
+              product: { select: { name: true } },
+            },
+          });
+          if (variant.stock < 0) {
+            oversold.push(`${variant.product.name} (${variant.name})`);
+          }
+        } else if (item.productId) {
+          const product = await tx.product.update({
+            where: { id: item.productId },
+            data: change,
+            select: { stock: true, name: true },
+          });
+          if (product.stock < 0) oversold.push(product.name);
+        }
+      }
+
+      return { changed: true, oversold };
     });
-    return count > 0;
   }
 
   async findByUserId(userId: string) {

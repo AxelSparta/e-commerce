@@ -5,6 +5,33 @@ import { cartService } from "@/services/cart.service";
 import { revalidatePath } from "next/cache";
 import type { SerializedCartWithItems } from "@/types/prisma";
 
+type CartActionResult = { success: true } | { success: false; error: string };
+
+async function runCartMutation(
+  label: string,
+  mutation: (clerkId: string) => Promise<unknown>,
+): Promise<CartActionResult> {
+  const { userId } = await auth();
+  if (!userId) {
+    return { success: false, error: "Iniciá sesión para usar el carrito" };
+  }
+
+  try {
+    await mutation(userId);
+    revalidatePath("/");
+    return { success: true };
+  } catch (error) {
+    console.error(`Error en ${label}:`, error);
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar el carrito",
+    };
+  }
+}
+
 export async function getCartAction(): Promise<SerializedCartWithItems | null> {
   const { userId } = await auth();
   if (!userId) return null;
@@ -34,50 +61,31 @@ export async function addToCartAction(
   productId: string,
   variantId?: string,
   quantity: number = 1,
-): Promise<unknown> {
-  const { userId } = await auth();
-
-  if (!userId) throw new Error("Unauthorized");
-
-  const result = await cartService.addToCart(
-    userId,
-    productId,
-    variantId,
-    quantity,
+): Promise<CartActionResult> {
+  return runCartMutation("addToCart", (clerkId) =>
+    cartService.addToCart(clerkId, { productId, variantId, quantity }),
   );
-  revalidatePath("/");
-  return result;
 }
 
 export async function updateCartItemQuantityAction(
   itemId: string,
   quantity: number,
-): Promise<unknown> {
-  const { userId } = await auth();
-
-  if (!userId) throw new Error("Unauthorized");
-
-  const result = await cartService.updateQuantity(userId, itemId, quantity);
-  revalidatePath("/");
-  return result;
+): Promise<CartActionResult> {
+  return runCartMutation("updateCartItemQuantity", (clerkId) =>
+    cartService.updateQuantity(clerkId, { itemId, quantity }),
+  );
 }
 
-export async function removeCartItemAction(itemId: string): Promise<unknown> {
-  const { userId } = await auth();
-
-  if (!userId) throw new Error("Unauthorized");
-
-  const result = await cartService.removeItem(userId, itemId);
-  revalidatePath("/");
-  return result;
+export async function removeCartItemAction(
+  itemId: string,
+): Promise<CartActionResult> {
+  return runCartMutation("removeCartItem", (clerkId) =>
+    cartService.removeItem(clerkId, itemId),
+  );
 }
 
-export async function clearCartAction(): Promise<unknown> {
-  const { userId } = await auth();
-
-  if (!userId) throw new Error("Unauthorized");
-
-  const result = await cartService.clearCart(userId);
-  revalidatePath("/");
-  return result;
+export async function clearCartAction(): Promise<CartActionResult> {
+  return runCartMutation("clearCart", (clerkId) =>
+    cartService.clearCart(clerkId),
+  );
 }
