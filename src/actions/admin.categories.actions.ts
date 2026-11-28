@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin, toActionError } from "@/lib/auth";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { categoryService } from "@/services/category.service";
 import type {
   CreateCategoryInput,
@@ -27,6 +28,7 @@ export async function createCategoryAction(data: CreateCategoryInput) {
     await requireAdmin();
     const category = await categoryService.createCategory(data);
     revalidatePath("/dashboard/categorias");
+    updateTag(CACHE_TAGS.CATEGORIES);
     return { success: true, data: category };
   } catch (error) {
     console.error("Error al crear categoría:", error);
@@ -45,6 +47,7 @@ export async function updateCategoryAction(
     await requireAdmin();
     const category = await categoryService.updateCategory(id, data);
     revalidatePath("/dashboard/categorias");
+    updateTag(CACHE_TAGS.CATEGORIES);
     return { success: true, data: category };
   } catch (error) {
     console.error("Error al actualizar categoría:", error);
@@ -60,6 +63,7 @@ export async function deleteCategoryAction(id: string) {
     await requireAdmin();
     await categoryService.deleteCategory(id);
     revalidatePath("/dashboard/categorias");
+    updateTag(CACHE_TAGS.CATEGORIES);
     return { success: true };
   } catch (error) {
     console.error("Error al eliminar categoría:", error);

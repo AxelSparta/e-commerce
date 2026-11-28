@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin, toActionError } from "@/lib/auth";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { orderService } from "@/services/order.service";
 import type { OrderStatus } from "@/generated/prisma/client";
 import type { OrderFindAllFilters } from "@/repositories/order.repository";
@@ -28,6 +29,8 @@ export async function updateOrderStatusAction(
     await requireAdmin();
     await orderService.updateOrderStatus(orderId, status);
     revalidatePath("/dashboard/ordenes");
+    // Cancelar una orden pagada devuelve stock al catálogo.
+    updateTag(CACHE_TAGS.PRODUCTS);
     return { success: true };
   } catch (error) {
     console.error("Error al actualizar orden:", error);

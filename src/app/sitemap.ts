@@ -1,6 +1,6 @@
 import { productService } from "@/services/product.service";
 import type { MetadataRoute } from "next";
-const url = process.env.NEXT_PUBLIC_BASE_URL || "https://axlforge.com";
+import { SITE_URL as url } from "@/lib/site-url";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products = await productService.getProducts();

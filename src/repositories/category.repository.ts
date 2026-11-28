@@ -30,6 +30,14 @@ export class CategoryRepository {
     });
   }
 
+  async findParentId(id: string) {
+    const category = await prisma.category.findUnique({
+      where: { id },
+      select: { parentId: true },
+    });
+    return category?.parentId ?? null;
+  }
+
   async findBySlug(slug: string) {
     return prisma.category.findUnique({
       where: { slug },

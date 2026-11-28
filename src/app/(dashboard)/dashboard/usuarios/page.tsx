@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { userRepository } from "@/repositories/user.repository";
+import { userService } from "@/services/user.service";
 import { UsersTable } from "./UsersTable";
 
 export default async function UsuariosPage({
@@ -12,7 +12,7 @@ export default async function UsuariosPage({
   const { page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
 
-  const data = await userRepository.findAll(currentPage, 10);
+  const data = await userService.getUsers(currentPage, 10);
 
   return (
     <div className="space-y-6">

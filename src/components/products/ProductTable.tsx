@@ -7,8 +7,14 @@ import { Pencil, Plus, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/utils";
-import { toggleProductAction } from "@/actions/admin.products.actions";
-import { ProductFormDialog } from "@/components/products/ProductFormDialog";
+import {
+  getProductForEditAction,
+  toggleProductAction,
+} from "@/actions/admin.products.actions";
+import {
+  ProductFormDialog,
+  type ProductFormData,
+} from "@/components/products/ProductFormDialog";
 import { toast } from "sonner";
 import type { Category } from "@/generated/prisma/client";
 
@@ -42,8 +48,45 @@ export function ProductTable({
 }: ProductTableProps) {
   const router = useRouter();
   const [togglingId, setTogglingId] = useState<string | null>(null);
-  const [editProduct, setEditProduct] = useState<ProductRow | null>(null);
+  const [editProduct, setEditProduct] = useState<ProductFormData | null>(null);
+  const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+
+  // La fila de la tabla sólo trae la imagen principal y ni descripción ni
+  // variantes: editar con esos datos borraba el resto al guardar. Por eso se
+  // trae el producto completo antes de abrir el formulario.
+  async function handleEdit(id: string) {
+    setLoadingEditId(id);
+    const result = await getProductForEditAction(id);
+    setLoadingEditId(null);
+    if (!result.success || !result.data) {
+      toast.error(result.error || "No se pudo cargar el producto");
+      return;
+    }
+    const product = result.data;
+    setEditProduct({
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      description: product.description,
+      price: product.price,
+      stock: product.stock,
+      isActive: product.isActive,
+      categoryId: product.categoryId,
+      images: product.images.map((img) => ({
+        imageUrl: img.imageUrl,
+        altText: img.altText,
+        isMain: img.isMain,
+        position: img.position,
+      })),
+      variants: product.variants.map((v) => ({
+        name: v.name,
+        price: v.price,
+        stock: v.stock,
+      })),
+    });
+    setFormOpen(true);
+  }
 
   async function handleToggle(id: string) {
     setTogglingId(id);
@@ -154,13 +197,15 @@ export function ProductTable({
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => {
-                        setEditProduct(product);
-                        setFormOpen(true);
-                      }}
+                      onClick={() => handleEdit(product.id)}
+                      disabled={loadingEditId === product.id}
                       title="Editar"
                     >
-                      <Pencil className="size-4" />
+                      {loadingEditId === product.id ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Pencil className="size-4" />
+                      )}
                     </Button>
                   </div>
                 </td>
@@ -196,29 +241,7 @@ export function ProductTable({
       <ProductFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
-        product={
-          editProduct
-            ? {
-                id: editProduct.id,
-                name: editProduct.name,
-                slug: editProduct.slug,
-                description: null,
-                price: editProduct.price,
-                stock: editProduct.stock,
-                isActive: editProduct.isActive,
-                categoryId:
-                  categories.find((c) => c.name === editProduct.category?.name)
-                    ?.id ?? null,
-                images: editProduct.images.map((img) => ({
-                  imageUrl: img.imageUrl,
-                  altText: null,
-                  isMain: false,
-                  position: 0,
-                })),
-                variants: [],
-              }
-            : null
-        }
+        product={editProduct}
         categories={categories}
         onSuccess={() => {
           setFormOpen(false);

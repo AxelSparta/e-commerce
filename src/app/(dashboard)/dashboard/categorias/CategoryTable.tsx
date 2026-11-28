@@ -62,6 +62,9 @@ export function CategoryTable({ categories }: CategoryTableProps) {
     null,
   );
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [categoryToDelete, setCategoryToDelete] = useState<CategoryRow | null>(
+    null,
+  );
   const [submitting, setSubmitting] = useState(false);
 
   const form = useForm<CategoryFormValues>({
@@ -123,12 +126,6 @@ export function CategoryTable({ categories }: CategoryTableProps) {
   }
 
   async function handleDelete(id: string) {
-    if (
-      !confirm(
-        "¿Eliminar esta categoría? Los productos asociados quedarán sin categoría.",
-      )
-    )
-      return;
     setDeletingId(id);
     const result = await deleteCategoryAction(id);
     if (result.success) {
@@ -138,9 +135,30 @@ export function CategoryTable({ categories }: CategoryTableProps) {
       toast.error(result.error || "Error al eliminar la categoría");
     }
     setDeletingId(null);
+    setCategoryToDelete(null);
   }
 
-  const parentOptions = categories.filter((c) => c.id !== editingCategory?.id);
+  // Al editar no se ofrece como padre la propia categoría ni sus
+  // descendientes (formaría un ciclo; el servicio también lo valida).
+  const excludedParents = new Set<string>();
+  if (editingCategory) {
+    excludedParents.add(editingCategory.id);
+    let added = true;
+    while (added) {
+      added = false;
+      for (const c of categories) {
+        if (
+          c.parentId &&
+          excludedParents.has(c.parentId) &&
+          !excludedParents.has(c.id)
+        ) {
+          excludedParents.add(c.id);
+          added = true;
+        }
+      }
+    }
+  }
+  const parentOptions = categories.filter((c) => !excludedParents.has(c.id));
 
   return (
     <>
@@ -211,7 +229,7 @@ export function CategoryTable({ categories }: CategoryTableProps) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => handleDelete(cat.id)}
+                        onClick={() => setCategoryToDelete(cat)}
                         disabled={deletingId === cat.id}
                         title="Eliminar"
                       >
@@ -327,6 +345,44 @@ export function CategoryTable({ categories }: CategoryTableProps) {
               </DialogFooter>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={categoryToDelete !== null}
+        onOpenChange={(open) => !open && setCategoryToDelete(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              ¿Eliminar la categoría «{categoryToDelete?.name}»?
+            </DialogTitle>
+            <DialogDescription>
+              Los productos asociados quedarán sin categoría. Esta acción no se
+              puede deshacer.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCategoryToDelete(null)}
+              disabled={deletingId !== null}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deletingId !== null}
+              onClick={() =>
+                categoryToDelete && handleDelete(categoryToDelete.id)
+              }
+            >
+              {deletingId !== null && (
+                <Loader2 className="size-4 animate-spin mr-1" />
+              )}
+              Eliminar
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

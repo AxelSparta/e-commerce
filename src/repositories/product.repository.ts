@@ -73,7 +73,7 @@ export const productRepository = {
         category: true,
         variants: true,
         reviews: {
-          include: { user: true },
+          include: { user: { select: { name: true } } },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -96,7 +96,7 @@ export const productRepository = {
         category: true,
         variants: true,
         reviews: {
-          include: { user: true },
+          include: { user: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
         },
       },
@@ -113,7 +113,7 @@ export const productRepository = {
         category: true,
         variants: true,
         reviews: {
-          include: { user: true },
+          include: { user: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
         },
       },
@@ -154,7 +154,7 @@ export const productRepository = {
         category: true,
         variants: true,
         reviews: {
-          include: { user: true },
+          include: { user: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
         },
       },
@@ -186,7 +186,7 @@ export const productRepository = {
         category: true,
         variants: true,
         reviews: {
-          include: { user: true },
+          include: { user: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
         },
       },

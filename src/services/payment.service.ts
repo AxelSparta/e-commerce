@@ -1,4 +1,5 @@
 import { preference } from "@/lib/mercadopago";
+import { SITE_URL } from "@/lib/site-url";
 import { ORDER_CURRENCY, orderService } from "@/services/order.service";
 
 /** Tiempo que la preferencia de MP acepta pagos desde que se crea. */
@@ -21,7 +22,7 @@ export class PaymentService {
   ): Promise<CheckoutPreference> {
     const order = await orderService.createOrderFromCart(clerkId, addressId);
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const baseUrl = SITE_URL;
     const now = Date.now();
 
     try {
