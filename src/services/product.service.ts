@@ -72,6 +72,8 @@ export const productService = {
   async createProduct(data: CreateProductInput) {
     const product = await productRepository.create({
       ...data,
+      // El formulario manda "" para "Sin categoría": no es un id válido.
+      categoryId: data.categoryId || undefined,
       images: normalizeImages(data.images),
     });
     return serializeProduct(product);
@@ -80,6 +82,10 @@ export const productService = {
   async updateProduct(id: string, data: UpdateProductInput) {
     const product = await productRepository.update(id, {
       ...data,
+      // "" (Sin categoría) desvincula; `undefined` deja la categoría como está.
+      ...(data.categoryId !== undefined && {
+        categoryId: data.categoryId || null,
+      }),
       images: normalizeImages(data.images),
     });
     return serializeProduct(product);

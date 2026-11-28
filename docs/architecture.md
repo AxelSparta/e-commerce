@@ -103,16 +103,14 @@ UI cliente → Server Action → Service → Repository → Prisma → `revalida
 ## 10. Riesgos y deuda visible
 - **Sin tests ni CI.** Además, `src/lib/mercadopago.ts` lanza un error al importarse si falta `MERCADOPAGO_ACCESS_TOKEN`, así que un build de CI necesita secretos.
 - **Webhooks de Mercado Pago:** sandbox no está enviando las notificaciones (4.9.4). Se prueba simulando un webhook firmado.
-- **Variantes:** `productRepository.update` las borra y recrea en cada edición. Cambian sus `id`, y como `CartItem`/`OrderItem` usan `onDelete: SetNull`, los carritos y las órdenes pierden la variante.
 - **Imágenes:** sólo se aceptan URLs de `placehold.co` (`images.remotePatterns`). Cloudinary está elegido como proveedor y va en un slice propio.
 - **Stock sin reserva:** dos compras simultáneas del último ítem pueden terminar en sobreventa; queda registrada para revisión manual.
 - **`proxy.ts`** consulta la DB en cada request a `/dashboard`.
 
 ## 11. Prioridad recomendada
 1. Cerrar la Fase 4.9: webhooks de MP y Cloudinary.
-2. Actualizar las variantes por `id` antes de cargar productos con variantes.
-3. Vitest para `order.service` y CI con `pnpm lint` y `pnpm build`.
-4. Fase 5: PC Builder, reseñas completas, email transaccional y detalle de orden en el admin.
+2. Vitest para `order.service` y CI con `pnpm lint` y `pnpm build`.
+3. Fase 5: PC Builder, reseñas completas, email transaccional y detalle de orden en el admin.
 
 El orden y el estado actualizados están en `docs/roadmap.md`.
 

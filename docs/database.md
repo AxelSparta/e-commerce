@@ -48,7 +48,11 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - Variantes opcionales por producto con stock y precio propio.
 - Si una línea de carrito/orden tiene variante, el stock que cuenta es el de la variante; si no, el `Product.stock`.
 - Puede ser referenciada por `CartItem` y `OrderItem`, con `onDelete: SetNull`.
-- **Riesgo:** al editar un producto, `productRepository.update` borra y recrea sus variantes. Cambian sus `id`, y los `CartItem`/`OrderItem` que las referenciaban quedan con `variantId = NULL`. Pendiente en el roadmap: actualizarlas por `id`.
+- Al editar un producto, `productRepository.update` sincroniza las variantes por `id` en una transacción:
+  - las que vienen con `id` se actualizan y conservan sus referencias;
+  - las que vienen sin `id` se crean;
+  - las que ya no vienen se borran. Antes se eliminan las líneas de carrito que las usan (si no, `SetNull` las convertiría en "producto sin variante" y podría chocar con el único de `CartItem`). Los `OrderItem` quedan con `variantId = NULL`.
+  - Un `id` de otro producto aborta toda la edición.
 
 ### `Cart`
 - Un carrito por usuario autenticado.
@@ -113,7 +117,6 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - Cambios de esquema previstos:
   - Imágenes en Cloudinary: probablemente un `publicId` en `ProductImage`.
   - Reseñas completas: unicidad `(userId, productId)`.
-  - Variantes actualizadas por `id` en vez de recreadas: no cambia el esquema, sí el repositorio.
 - `User.role` es la única fuente de verdad del rol. El webhook de Clerk no lo modifica.
 
 ### Migraciones
@@ -131,4 +134,5 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - 22 de noviembre de 2026: constraint único en `CartItem` y reglas de stock (Fase 4.9.3).
 - 24 de noviembre de 2026: `Order.shippingAddress` y reutilización de la orden `PENDING` (Fase 4.9.4).
 - 24 de noviembre de 2026: el rol queda sólo en `User.role` y las reseñas dejan de exponer email y `clerkId` del autor (Fase 4.9.5).
-- 28 de noviembre de 2026: una imagen principal garantizada por producto y riesgo documentado de las variantes recreadas (Fase 4.9.6).
+- 28 de noviembre de 2026: una imagen principal garantizada por producto (Fase 4.9.6).
+- 28 de noviembre de 2026: las variantes se sincronizan por `id` al editar un producto, en vez de recrearse.

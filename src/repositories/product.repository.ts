@@ -21,7 +21,15 @@ export interface CreateProductInput {
     isMain?: boolean;
     position?: number;
   }[];
-  variants?: { name: string; price?: number; stock?: number }[];
+  variants?: VariantInput[];
+}
+
+export interface VariantInput {
+  /** Presente en variantes ya guardadas. */
+  id?: string;
+  name: string;
+  price?: number;
+  stock?: number;
 }
 
 export interface UpdateProductInput {
@@ -38,7 +46,64 @@ export interface UpdateProductInput {
     isMain?: boolean;
     position?: number;
   }[];
-  variants?: { name: string; price?: number; stock?: number }[];
+  variants?: VariantInput[];
+}
+
+type TransactionClient = Prisma.TransactionClient;
+
+/**
+ * Deja las variantes del producto iguales a `variants`:
+ * - con `id`: se actualizan (conservan su `id` y sus referencias);
+ * - sin `id`: se crean;
+ * - las que ya no están: se borran. Antes se quitan las líneas de carrito que
+ *   las usan; si no, `SetNull` las convertiría en "producto sin variante" con
+ *   otro precio y stock, y podría chocar con el único de `CartItem`. Los
+ *   `OrderItem` quedan con `variantId = NULL` (historial).
+ */
+async function syncVariants(
+  tx: TransactionClient,
+  productId: string,
+  variants: VariantInput[],
+) {
+  const existing = await tx.productVariant.findMany({
+    where: { productId },
+    select: { id: true },
+  });
+  const existingIds = new Set(existing.map((v) => v.id));
+
+  const keptIds = new Set(variants.flatMap((v) => (v.id ? [v.id] : [])));
+  const foreign = [...keptIds].filter((vid) => !existingIds.has(vid));
+  if (foreign.length > 0) {
+    throw new Error(
+      `Variantes que no pertenecen al producto ${productId}: ${foreign.join(", ")}`,
+    );
+  }
+
+  const removedIds = [...existingIds].filter((vid) => !keptIds.has(vid));
+  if (removedIds.length > 0) {
+    await tx.cartItem.deleteMany({ where: { variantId: { in: removedIds } } });
+    await tx.productVariant.deleteMany({ where: { id: { in: removedIds } } });
+  }
+
+  for (const { id, name, price, stock } of variants) {
+    if (!id) continue;
+    await tx.productVariant.update({
+      where: { id },
+      data: { name, price: price ?? null, stock: stock ?? 0 },
+    });
+  }
+
+  const created = variants.filter((v) => !v.id);
+  if (created.length > 0) {
+    await tx.productVariant.createMany({
+      data: created.map(({ name, price, stock }) => ({
+        productId,
+        name,
+        price,
+        stock,
+      })),
+    });
+  }
 }
 
 export const productRepository = {
@@ -147,7 +212,16 @@ export const productRepository = {
         ...productData,
         price: productData.price,
         images: images?.length ? { create: images } : undefined,
-        variants: variants?.length ? { create: variants } : undefined,
+        // Un producto nuevo no tiene variantes guardadas: se ignora cualquier `id`.
+        variants: variants?.length
+          ? {
+              create: variants.map(({ name, price, stock }) => ({
+                name,
+                price,
+                stock,
+              })),
+            }
+          : undefined,
       },
       include: {
         images: { orderBy: { position: "asc" } },
@@ -161,35 +235,44 @@ export const productRepository = {
     });
   },
 
+  /**
+   * Las imágenes se reemplazan enteras (nada las referencia). Las variantes,
+   * en cambio, se sincronizan por `id` porque `CartItem` y `OrderItem` las
+   * referencian: recrearlas cambiaba sus `id` y esas filas perdían la variante.
+   */
   update(id: string, data: UpdateProductInput) {
     const { images, variants, ...productData } = data;
-    return prisma.product.update({
-      where: { id },
-      data: {
-        ...productData,
-        price: productData.price,
-        ...(images !== undefined && {
-          images: {
-            deleteMany: {},
-            create: images,
-          },
-        }),
-        ...(variants !== undefined && {
-          variants: {
-            deleteMany: {},
-            create: variants,
-          },
-        }),
-      },
-      include: {
-        images: { orderBy: { position: "asc" } },
-        category: true,
-        variants: true,
-        reviews: {
-          include: { user: { select: { name: true } } },
-          orderBy: { createdAt: "desc" },
+    return prisma.$transaction(async (tx) => {
+      await tx.product.update({
+        where: { id },
+        data: {
+          ...productData,
+          price: productData.price,
+          ...(images !== undefined && {
+            images: {
+              deleteMany: {},
+              create: images,
+            },
+          }),
         },
-      },
+      });
+
+      if (variants !== undefined) {
+        await syncVariants(tx, id, variants);
+      }
+
+      return tx.product.findUniqueOrThrow({
+        where: { id },
+        include: {
+          images: { orderBy: { position: "asc" } },
+          category: true,
+          variants: true,
+          reviews: {
+            include: { user: { select: { name: true } } },
+            orderBy: { createdAt: "desc" },
+          },
+        },
+      });
     });
   },
 

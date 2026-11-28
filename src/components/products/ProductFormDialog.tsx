@@ -53,7 +53,12 @@ export interface ProductFormData {
     isMain: boolean;
     position: number;
   }[];
-  variants: { name: string; price: number | null; stock: number }[];
+  variants: {
+    id?: string;
+    name: string;
+    price: number | null;
+    stock: number;
+  }[];
 }
 
 interface ProductFormDialogProps {
@@ -122,7 +127,13 @@ export function ProductFormDialog({
     fields: variantFields,
     append: appendVariant,
     remove: removeVariant,
-  } = useFieldArray({ control: form.control, name: "variants" });
+  } = useFieldArray({
+    control: form.control,
+    name: "variants",
+    // Las variantes guardadas traen su `id` de la DB, que se usa para
+    // actualizarlas: la clave interna de React va en otra propiedad.
+    keyName: "fieldKey",
+  });
 
   useEffect(() => {
     if (open) {
@@ -142,6 +153,7 @@ export function ProductFormDialog({
             position: img.position,
           })),
           variants: product.variants.map((v) => ({
+            id: v.id,
             name: v.name,
             price: v.price ?? undefined,
             stock: v.stock,
@@ -465,7 +477,7 @@ export function ProductFormDialog({
               )}
               {variantFields.map((field, index) => (
                 <div
-                  key={field.id}
+                  key={field.fieldKey}
                   className="flex items-start gap-2 p-3 rounded-lg border"
                 >
                   <div className="flex-1 grid grid-cols-3 gap-2">
