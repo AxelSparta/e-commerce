@@ -1,107 +1,86 @@
-# MVP
+# AXL Forge
 
-## 🔐 Autenticación
+E-commerce de hardware hecho con Next.js 16 App Router: catálogo con filtros, carrito persistido, checkout con Mercado Pago (sandbox) y un panel de administración con control de acceso por rol.
 
-- Login / Register con Clerk
-- Protección de rutas privadas
+## Funcionalidades
+- **Catálogo:** listado con búsqueda, filtro por categoría y rango de precio. Detalle por slug con galería, variantes, reseñas, metadatos SEO y JSON-LD. Sitemap y `robots.txt` dinámicos.
+- **Cuenta:** login y registro con Clerk, perfil y direcciones de envío.
+- **Carrito:** persistido en la base para usuarios autenticados, con drawer y validación de stock en el servidor.
+- **Checkout:** elección de dirección, pago en Mercado Pago (Checkout Pro) y confirmación por webhook firmado e idempotente, que descuenta el stock. Historial en "Mis pedidos".
+- **Admin (`/dashboard`, sólo `ADMIN`):** métricas, CRUD de productos (imágenes y variantes), categorías jerárquicas, gestión de órdenes y listado de usuarios.
 
-## 🗂️ Catálogo
+## Stack
+Next.js 16 (RSC, React Compiler, Cache Components) · TypeScript · Tailwind CSS 4 + shadcn/ui · Clerk · Prisma 7 + Neon PostgreSQL · Mercado Pago · React Hook Form + Zod · Biome · pnpm
 
-- Listado de productos
-- Filtro por categoría
-- Página de detalle de producto
-- Múltiples imágenes por producto
+## Requisitos
+- Node 20 LTS o superior y `pnpm`.
+- Una base PostgreSQL 15 o superior, por ejemplo [Neon](https://neon.tech). La migración de `CartItem` usa `NULLS NOT DISTINCT`.
+- Una aplicación en [Clerk](https://clerk.com).
+- Credenciales de prueba de [Mercado Pago Developers](https://www.mercadopago.com.ar/developers).
+- Para recibir webhooks en local, un túnel `https` como ngrok.
 
-## 🛒 Carrito
-
-- Agregar producto al carrito
-- Modificar cantidad
-- Eliminar producto
-- Persistencia en DB (usuario autenticado)
-
-## 💳 Checkout
-
-- Simulación de pago (puede ser fake)
-- Crear orden en DB
-- Cambiar estado de orden a "paid"
-
-## 📦 Órdenes
-
-- Usuario puede ver su historial de compras
-
-## 🗃️ Admin básico
-
-- CRUD de productos
-- CRUD de categorías
-
-# Estructura del proyecto 
+## Puesta en marcha
 ```bash
-/src
-│
-├── app/
-│   ├── (store)/                  # Rutas públicas
-│   │   ├── page.tsx              # Home (productos destacados)
-│   │   ├── products/
-│   │   │   ├── page.tsx          # Listado
-│   │   │   └── [slug]/page.tsx   # Detalle producto
-│   │   ├── category/
-│   │   │   └── [slug]/page.tsx
-│   │   ├── cart/page.tsx
-│   │   └── checkout/page.tsx
-│   │
-│   ├── (dashboard)/              # Panel admin
-│   │   ├── layout.tsx
-│   │   ├── page.tsx
-│   │   ├── products/
-│   │   │   ├── page.tsx
-│   │   │   ├── new/page.tsx
-│   │   │   └── [id]/edit/page.tsx
-│   │   ├── categories/page.tsx
-│   │   └── orders/page.tsx
-│   │
-│   ├── api/                      # Solo si necesitás endpoints
-│   │   └── webhooks/
-│   │       └── clerk/route.ts
-│   │
-│   └── layout.tsx
-│
-├── components/
-│   ├── ui/                       # shadcn
-│   ├── layout/
-│   ├── product/
-│   ├── cart/
-│   └── admin/
-│
-├── lib/
-│   ├── prisma.ts
-│   ├── clerk.ts
-│   ├── mercadopago.ts
-│   ├── utils.ts
-│   └── validations/
-│
-├── features/                     # Separación por dominio (MUY PRO)
-│   ├── products/
-│   │   ├── actions.ts
-│   │   ├── queries.ts
-│   │   ├── types.ts
-│   │   └── validations.ts
-│   │
-│   ├── categories/
-│   ├── cart/
-│   ├── orders/
-│   └── users/
-│
-├── hooks/
-│   ├── use-cart.ts
-│   └── use-debounce.ts
-│
-├── store/
-│   └── cart-store.ts             # Zustand
-│
-├── prisma/
-│   ├── schema.prisma
-│   └── seed.ts
-│
-└── types/
-    └── global.d.ts
+pnpm install
+cp .env.example .env               # completar las variables (ver abajo)
+pnpm prisma migrate deploy         # aplicar migraciones
+pnpm prisma generate               # generar el cliente en src/generated/prisma
+pnpm tsx src/prisma/seed.ts        # opcional: categorías y productos de ejemplo
+pnpm dev                           # http://localhost:3000
 ```
+
+Para tener acceso al admin, registrate en la app y cambiá tu `role` a `ADMIN` en la tabla `User`. El rol vive sólo en la base: Clerk no lo modifica.
+
+### Webhooks
+| Proveedor | Endpoint | Configuración |
+| --- | --- | --- |
+| Clerk | `/api/webhooks/clerk` | Eventos `user.created`, `user.updated` y `user.deleted`. El secreto va en `CLERK_WEBHOOK_SECRET`. |
+| Mercado Pago | `/api/webhooks/mercadopago` | La URL se manda en cada preferencia (`notification_url`). El secreto de firma va en `MERCADOPAGO_WEBHOOK_SECRET`. |
+
+En local, `NEXT_PUBLIC_APP_URL` tiene que ser la URL `https` del túnel para que los proveedores lleguen al webhook.
+
+## Variables de entorno
+Todas están documentadas en `.env.example`.
+
+| Variable | Uso |
+| --- | --- |
+| `DATABASE_URL` | Conexión a PostgreSQL (Neon). |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk. |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL`, `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL`, `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL` | Rutas de Clerk. |
+| `CLERK_WEBHOOK_SECRET` | Firma del webhook de Clerk. |
+| `MERCADOPAGO_ACCESS_TOKEN` | SDK de Mercado Pago (server). El build falla si falta. |
+| `MERCADOPAGO_WEBHOOK_SECRET` | Firma del webhook de Mercado Pago. |
+| `NEXT_PUBLIC_APP_URL` | URL pública sin barra final: `back_urls`, webhook, sitemap, robots y JSON-LD. |
+
+## Scripts
+| Comando | Descripción |
+| --- | --- |
+| `pnpm dev` / `pnpm dev:turbo` | Servidor de desarrollo (webpack / turbopack). |
+| `pnpm build` / `pnpm start` | Build y servidor de producción. |
+| `pnpm lint` | `biome check`. |
+| `pnpm format` | `biome format --write`. |
+
+Todavía no hay tests automatizados. Cada entrega documenta su QA manual.
+
+## Estructura
+```text
+src/
+  app/            Rutas: tienda, /profile, /checkout, (dashboard)/dashboard, /api/webhooks
+  actions/        Server Actions
+  services/       Reglas de negocio
+  repositories/   Acceso a Prisma
+  components/     UI compartida (shadcn en components/ui)
+  lib/            prisma, mercadopago, auth, errores, caché, validaciones
+  prisma/         schema.prisma, migraciones y seed
+  proxy.ts        Middleware de Clerk + RBAC
+```
+
+Flujo: `UI → Server Action → Service → Repository → Prisma`. Las lecturas van de los Server Components a los servicios.
+
+## Documentación
+- `AGENTS.md`: convenciones y reglas para trabajar en el código.
+- `docs/architecture.md`: arquitectura, capas, caché y deuda técnica.
+- `docs/checkout-flow.md`: flujo de compra y webhook de Mercado Pago.
+- `docs/database.md`, `docs/ER-database.md`, `docs/database.dbml`: modelo de datos.
+- `docs/roadmap.md`: estado y próximas tareas.
+- `docs/historial/`: registros de fases y slices cerrados.

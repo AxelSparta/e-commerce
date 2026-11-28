@@ -1,95 +1,120 @@
-# Architecture Overview
+# Arquitectura
 
-## 1. Purpose
-AXL Forge es un e-commerce construido con Next.js 16 App Router. Este documento resume cómo está organizado hoy el proyecto, cómo viajan los datos y qué decisiones técnicas condicionan el desarrollo.
+## 1. Propósito
+AXL Forge es un e-commerce de hardware construido con Next.js 16 App Router. Este documento resume cómo está organizado el proyecto, cómo viajan los datos y qué decisiones técnicas condicionan el desarrollo. Las convenciones de código y los comandos están en `AGENTS.md`.
 
 ## 2. Stack principal
-- Framework: Next.js 16 con React Server Components por defecto y React Compiler habilitado.
-- Lenguaje: TypeScript estricto.
-- Estilos: Tailwind CSS 4, shadcn/ui, `tw-animate-css` y tokens OKLCH en `src/app/globals.css`.
-- Auth: Clerk con middleware en `src/proxy.ts` y webhook en `/api/webhooks/clerk`.
-- Datos: Prisma con cliente generado en `src/generated/prisma`, conectado a Neon PostgreSQL mediante `PrismaNeon`.
-- Formularios: React Hook Form + Zod + server actions.
-- Tooling: Biome para lint/format, `tsx` para scripts. Vitest y Playwright todavía no están integrados al flujo diario.
+- **Framework:** Next.js 16 con React Server Components por defecto, React Compiler, Cache Components y PPR.
+- **Lenguaje:** TypeScript estricto.
+- **Estilos:** Tailwind CSS 4, shadcn/ui, `tw-animate-css` y tokens OKLCH en `src/app/globals.css`.
+- **Auth:** Clerk, con middleware en `src/proxy.ts` y webhook en `/api/webhooks/clerk`.
+- **Datos:** Prisma 7 con cliente generado en `src/generated/prisma`, conectado a Neon PostgreSQL mediante `PrismaNeon`.
+- **Pagos:** Mercado Pago Checkout Pro (SDK `mercadopago` server-side), en sandbox.
+- **Formularios:** React Hook Form + Zod (`src/lib/validations/`) + Server Actions.
+- **Tooling:** Biome para lint y formato, y `tsx` para scripts. Todavía no hay tests automatizados ni CI.
 
 ## 3. Capas y directorios
 ```text
 src/
-  app/            Rutas App Router y páginas server por defecto
-  actions/        Server Actions para mutaciones
-  services/       Reglas de negocio y orquestación
-  repositories/   Acceso a Prisma exclusivamente
-  components/     UI compartida y composiciones por dominio
-  lib/            Singletons y utilidades
-  types/          Tipos de aplicación
-  generated/      Prisma Client generado
+  app/            Rutas App Router: tienda, /profile, /checkout, (dashboard)/dashboard, /api/webhooks
+  actions/        Server Actions: cart, order, user, admin.{products,categories,orders}
+  services/       Reglas de negocio: address, cart, category, order, payment, product, user, admin
+  repositories/   Único lugar que usa Prisma
+  components/     UI compartida: ui/ (shadcn), products/, profile/, cart/, dashboard/, icons/
+  hooks/          use-cart.tsx (estado del carrito en el cliente)
+  lib/            Singletons y utilidades: prisma, mercadopago, auth, errors, cache-tags, site-url, validations/
+  types/          Tipos derivados de Prisma, serializados para el cliente
+  generated/      Prisma Client generado (no editar)
   prisma/         Schema, migraciones y seed
-  proxy.ts        Middleware de Clerk + RBAC
+  proxy.ts        Middleware de Clerk + RBAC de /dashboard
 ```
 
-## 4. Flujo de datos actual
-Este flujo mantiene una separación clara de responsabilidades: los componentes solo presentan datos, los servicios contienen las reglas de negocio (validaciones, cálculos, autorización), los repositorios aíslan el lenguaje de consultas a la base de datos (Prisma). Así se puede probar cada capa por separado, cambiar el ORM sin afectar las reglas de negocio, y mantener las páginas y acciones livianas y predecibles.
+## 4. Flujo de datos
+Los componentes sólo presentan datos. Los servicios tienen las reglas de negocio: validaciones, cálculos, ownership y transiciones de estado. Los repositorios aíslan las consultas a Prisma. Así cada capa se puede probar por separado y las páginas y acciones quedan livianas.
 
 ### Lecturas
-Server Component -> Service -> Repository -> Prisma
+Server Component → Service → Repository → Prisma
 
-Ejemplos actuales:
-- `src/app/products/page.tsx` consulta categorías y productos a través de servicios.
-- `src/app/products/[slug]/page.tsx` carga el detalle del producto mediante `productService`.
-- `src/app/profile/page.tsx` resuelve el perfil autenticado desde `userService`.
+- `src/app/products/page.tsx` y `src/app/products/[slug]/page.tsx` leen el catálogo con `productService` y `categoryService`, que están cacheados (ver 8).
+- `src/app/profile/page.tsx` y `src/app/profile/orders/page.tsx` leen el perfil, las direcciones y las órdenes del usuario autenticado.
+- Las páginas del dashboard leen con los servicios y usan `connection()` para renderizarse por request.
 
 ### Mutaciones
-UI cliente -> Server Action -> Service -> Repository -> Prisma -> `revalidatePath`
+UI cliente → Server Action → Service → Repository → Prisma → `revalidatePath` / `updateTag`
 
-Ejemplos actuales:
-- `src/actions/user.actions.ts` gestiona actualización de perfil y direcciones.
-- `src/actions/cart.actions.ts` agrega productos al carrito autenticado.
+- Las acciones devuelven `{ success, data?, error? }` y capturan errores con `try/catch`.
+- Los errores de negocio que el usuario tiene que ver se lanzan como `BusinessError` (`src/lib/errors.ts`). `toActionError` los devuelve tal cual y reemplaza el resto por un mensaje genérico.
+
+### Route Handlers
+- `/api/webhooks/clerk`: sincroniza `User` (email y nombre).
+- `/api/webhooks/mercadopago`: confirma pagos (ver `docs/checkout-flow.md`).
 
 ## 5. Estado de los dominios
 ### Catálogo
-- Existe listado de productos con filtros por categoría, rango de precio y búsqueda.
-- Existe página de detalle por slug.
-- Falta consolidar mejor la UX del detalle y cerrar la interacción real con carrito desde la UI.
-
-### Perfil
-- Existe página de perfil autenticada.
-- Existe CRUD de direcciones y edición básica del usuario.
+- Listado con filtros por categoría, rango de precio y búsqueda.
+- Detalle por slug con galería, variantes, reseñas, `generateMetadata` y JSON-LD.
+- Las reseñas sólo se muestran: no hay creación ni moderación (Fase 5).
 
 ### Carrito
-- Existe persistencia en base de datos para usuarios autenticados.
-- Sólo está implementada la operación de agregar ítems.
-- Falta lectura del carrito, actualización de cantidades, eliminación, contador y drawer/UI.
+- Persistido en la DB para usuarios autenticados: agregar, cambiar cantidades, quitar y vaciar.
+- Drawer en la navegación y contador en tiempo real (`use-cart.tsx`).
+- El servidor valida stock, cantidad (1 a 99) y que la variante pertenezca al producto. `CartItem` es único por `(cartId, productId, variantId)`.
 
-### Admin
-- `/dashboard` ya está protegido por RBAC.
-- La página actual es sólo un placeholder; no existe aún CRUD de productos ni gestión de órdenes.
+### Checkout y órdenes
+- Flujo de dos pasos (dirección y pago) con redirección a Mercado Pago, webhook idempotente y descuento de stock al confirmar. Detalle en `docs/checkout-flow.md`.
+- "Mis pedidos" en `/profile/orders`.
+
+### Perfil
+- Edición básica del usuario y CRUD de direcciones.
+
+### Admin (`/dashboard`)
+- Overview con métricas (órdenes, revenue, productos activos, usuarios).
+- CRUD de productos con imágenes y variantes, y activar o desactivar.
+- Órdenes paginadas con filtro por estado y transiciones (`PENDING` → `CANCELLED`, `PAID` → `SHIPPED`/`CANCELLED`).
+- CRUD de categorías jerárquicas, que rechaza ciclos.
+- Listado de usuarios, sin edición.
 
 ## 6. Autenticación y RBAC
-- `auth()` de Clerk es la fuente de identidad en server actions y páginas protegidas.
-- `src/proxy.ts` consulta el usuario local y su `role` para autorizar `/dashboard`.
-- `/api/webhooks/clerk` sincroniza creación, actualización y borrado de usuarios con la tabla `User`.
+- `auth()` de Clerk es la fuente de identidad en páginas, acciones y servicios.
+- **El rol vive sólo en la tabla `User`** (`USER` o `ADMIN`). Un admin se asigna en la DB. Clerk `public_metadata.role` no se usa, y el webhook de Clerk sincroniza email y nombre, nunca el rol.
+- `src/proxy.ts` protege la página `/dashboard`: consulta el rol con `userService` y redirige si no es `ADMIN`. Deja pasar los POST de Server Actions, porque un redirect ahí rompe el cliente.
+- Por eso **cada Server Action admin llama a `requireAdmin()`** (`src/lib/auth.ts`): las Server Actions son endpoints POST invocables desde cualquier ruta.
 
 ## 7. Sistema de UI
-- `src/app/layout.tsx` compone navegación global, tema y toaster.
-- El proyecto mantiene una línea visual marcada por gradientes, superficies redondeadas y tokens OKLCH.
-- La mayoría del copy del producto ya está en español, aunque aún hay restos de texto en inglés en el dashboard.
+- `src/app/layout.tsx` compone la navegación global, el tema y el toaster (`sonner`).
+- Línea visual con superficies redondeadas y tokens OKLCH. Fuentes Inter y JetBrains Mono con `next/font`.
+- Los textos visibles están en español.
 
-## 8. Datos y caché
-- Las lecturas se resuelven mayormente en el servidor.
-- Las mutaciones de perfil usan `revalidatePath`.
-- No hay todavía una estrategia de caché avanzada ni invalidaciones por tags.
+## 8. Caché
+- Cache Components y PPR activos. Las lecturas del catálogo en `productService` y `categoryService` usan `use cache` con `cacheLife` y `cacheTag`.
+- Tags en `src/lib/cache-tags.ts`: `products` y `categories`. Las lecturas de productos llevan los dos, porque incluyen el nombre de la categoría.
+- Invalidación:
+  - En Server Actions admin, con `updateTag`: el admin ve su cambio en la próxima respuesta.
+  - En el webhook de Mercado Pago, cuando cambia el stock, con `revalidateTag(tag, { expire: 0 })`.
+- Las lecturas que tienen que ser frescas no se cachean: el carrito, las órdenes y `productService.getProductForAdmin`, que precarga el formulario de edición.
+- En `pnpm dev` la caché casi no retiene datos. Para probar la invalidación hay que usar `pnpm build && pnpm start`.
 
 ## 9. Restricciones arquitectónicas
-- No acceder a Prisma fuera de repositorios.
-- No meter reglas de negocio en componentes.
-- No saltarse servicios desde acciones o páginas cuando la operación pertenece al dominio.
-- Mantener nuevas features como slices verticales pequeñas.
+- No usar Prisma fuera de repositorios ni instanciar `PrismaClient` fuera de `src/lib/prisma.ts`.
+- No poner reglas de negocio en componentes ni en acciones.
+- No saltear los servicios desde acciones o páginas.
+- Mantener las features como slices verticales chicos.
 
 ## 10. Riesgos y deuda visible
-- La documentación anterior no reflejaba el estado real del catálogo ni del carrito.
-- Hay texto con problemas de codificación en varios archivos históricos.
-- El dominio de carrito está a medio implementar: hay backend parcial sin experiencia completa de usuario.
-- No hay test suite ni pipeline automático de validación.
+- **Sin tests ni CI.** Además, `src/lib/mercadopago.ts` lanza un error al importarse si falta `MERCADOPAGO_ACCESS_TOKEN`, así que un build de CI necesita secretos.
+- **Webhooks de Mercado Pago:** sandbox no está enviando las notificaciones (4.9.4). Se prueba simulando un webhook firmado.
+- **Variantes:** `productRepository.update` las borra y recrea en cada edición. Cambian sus `id`, y como `CartItem`/`OrderItem` usan `onDelete: SetNull`, los carritos y las órdenes pierden la variante.
+- **Imágenes:** sólo se aceptan URLs de `placehold.co` (`images.remotePatterns`). Cloudinary está elegido como proveedor y va en un slice propio.
+- **Stock sin reserva:** dos compras simultáneas del último ítem pueden terminar en sobreventa; queda registrada para revisión manual.
+- **`proxy.ts`** consulta la DB en cada request a `/dashboard`.
 
 ## 11. Prioridad recomendada
-El siguiente slice recomendado es cerrar `Cart V1` para usuarios autenticados: lectura del carrito, actualización de cantidades, eliminación de ítems y drawer en navegación. Es el punto con mayor impacto para destrabar checkout sin abrir demasiados frentes a la vez.
+1. Cerrar la Fase 4.9: webhooks de MP y Cloudinary.
+2. Actualizar las variantes por `id` antes de cargar productos con variantes.
+3. Vitest para `order.service` y CI con `pnpm lint` y `pnpm build`.
+4. Fase 5: PC Builder, reseñas completas, email transaccional y detalle de orden en el admin.
+
+El orden y el estado actualizados están en `docs/roadmap.md`.
+
+---
+_Última actualización: 28 de noviembre de 2026_

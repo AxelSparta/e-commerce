@@ -8,7 +8,7 @@ Este archivo es la fuente de verdad para cualquier persona, humana o agente, que
 - Estilos: Tailwind CSS 4 + shadcn/ui + tokens OKLCH en `src/app/globals.css`.
 - Auth: Clerk con `auth()` server-side, middleware en `src/proxy.ts`, webhook en `/api/webhooks/clerk`.
 - DB: Prisma 7.4 sobre Neon PostgreSQL, cliente en `src/generated/prisma`, expuesto desde `src/lib/prisma.ts` vía `PrismaNeon`.
-- Pagos: Mercado Pago SDK (`@mercadopago/sdk-react` + `mercadopago`) en sandbox.
+- Pagos: Mercado Pago Checkout Pro con el SDK `mercadopago` (server-side), en sandbox. El cliente redirige a `init_point`.
 - Lint/Format: Biome 2.2 (2 espacios, comillas dobles).
 
 ### Comandos
@@ -105,5 +105,7 @@ src/
 - `docs/architecture.md` - arquitectura detallada
 - `docs/database.md`, `docs/ER-database.md` - modelo de datos
 - `docs/checkout-flow.md` - flujo de pago
+- `docs/historial/` - registros de fases y slices cerrados (versionados, no se editan)
+- `docs/cambios/` - registros locales de cada sesión (en `.gitignore`)
 
-_Última actualización: 24 de noviembre de 2026_
+_Última actualización: 28 de noviembre de 2026_

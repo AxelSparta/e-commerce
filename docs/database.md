@@ -41,11 +41,14 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 ### `ProductImage`
 - Varias imágenes por producto.
 - `isMain` y `position` definen orden y visual principal.
+- Hay exactamente una con `isMain: true`: `productService` lo garantiza al crear y editar. Si ninguna viene marcada, toma la primera. La miniatura del admin sólo lee la principal.
+- Al editar un producto, `productRepository.update` borra y recrea todas sus imágenes.
 
 ### `ProductVariant`
 - Variantes opcionales por producto con stock y precio propio.
 - Si una línea de carrito/orden tiene variante, el stock que cuenta es el de la variante; si no, el `Product.stock`.
-- Puede ser referenciada por `CartItem` y `OrderItem`.
+- Puede ser referenciada por `CartItem` y `OrderItem`, con `onDelete: SetNull`.
+- **Riesgo:** al editar un producto, `productRepository.update` borra y recrea sus variantes. Cambian sus `id`, y los `CartItem`/`OrderItem` que las referenciaban quedan con `variantId = NULL`. Pendiente en el roadmap: actualizarlas por `id`.
 
 ### `Cart`
 - Un carrito por usuario autenticado.
@@ -65,10 +68,12 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - Snapshot transaccional del contenido comprado.
 
 ### `Address`
-- Direcciones de usuario usadas para perfil y futuro checkout.
+- Direcciones de usuario, usadas en el perfil y en el checkout. La orden guarda una copia en `Order.shippingAddress`.
 
 ### `Review`
 - Opiniones de usuario por producto con `rating` entero.
+- Las consultas públicas traen del autor sólo `name`, nunca su email ni su `clerkId`.
+- Todavía no hay creación desde la UI ni unicidad usuario/producto (Fase 5).
 
 ## 4. Enums
 - `Role`: `USER`, `ADMIN`
@@ -104,11 +109,26 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - Si entre el checkout y el pago otra compra consumió el stock, la orden igual pasa a `PAID` (el pago ya se cobró), el stock queda negativo y se registra un `console.error` de sobreventa para revisión manual.
 
 ## 10. Estado frente al roadmap
-- El modelo ya soporta catálogo, carrito autenticado, órdenes, direcciones, reviews y RBAC.
-- El mayor gap no está en el esquema sino en las capas superiores del flujo de carrito, checkout y admin.
+- El modelo soporta catálogo, carrito autenticado, checkout con Mercado Pago, órdenes con snapshot de dirección, direcciones, reseñas y RBAC. Todas esas capas están implementadas, incluido el admin.
+- Cambios de esquema previstos:
+  - Imágenes en Cloudinary: probablemente un `publicId` en `ProductImage`.
+  - Reseñas completas: unicidad `(userId, productId)`.
+  - Variantes actualizadas por `id` en vez de recreadas: no cambia el esquema, sí el repositorio.
+- `User.role` es la única fuente de verdad del rol. El webhook de Clerk no lo modifica.
+
+### Migraciones
+| Migración | Cambio |
+| --- | --- |
+| `20260215222718_init` | Modelo base. |
+| `20260424010058_add_address_to_order` | `Order.addressId`. |
+| `20260429001054_update_address_schema` | `Address`: se quita `country` y se agregan `number`, `apartment` y `additionalInfo`. |
+| `20261122120000_cart_item_unique` | Único `(cartId, productId, variantId)` con `NULLS NOT DISTINCT` en `CartItem`; fusiona los duplicados existentes. |
+| `20261124120000_order_shipping_address` | `Order.shippingAddress` (JSONB), con backfill. |
 
 ## 11. Historial
 - Marzo 2026: modelo base del MVP con usuarios, catálogo, carrito, órdenes, direcciones y reviews.
 - 09 de abril de 2026: documentación alineada con el estado real del esquema y del dominio de carrito.
 - 22 de noviembre de 2026: constraint único en `CartItem` y reglas de stock (Fase 4.9.3).
 - 24 de noviembre de 2026: `Order.shippingAddress` y reutilización de la orden `PENDING` (Fase 4.9.4).
+- 24 de noviembre de 2026: el rol queda sólo en `User.role` y las reseñas dejan de exponer email y `clerkId` del autor (Fase 4.9.5).
+- 28 de noviembre de 2026: una imagen principal garantizada por producto y riesgo documentado de las variantes recreadas (Fase 4.9.6).

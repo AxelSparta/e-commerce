@@ -1,53 +1,110 @@
-# Flujo de Checkout - Arquitectura y Decisiones
+# Flujo de checkout
 
-Este documento explica detalladamente cómo funciona el proceso de compra en la plataforma, desde la selección de la dirección hasta la confirmación del pago con Mercado Pago.
+Cómo funciona una compra, desde que se elige la dirección hasta que Mercado Pago confirma el pago. Explica qué valida cada paso y por qué.
 
-## Flujo Paso a Paso
+## Resumen
 
-### 1. Selección de Dirección (`CheckoutForm.tsx`)
-El proceso comienza con la selección de una dirección de envío guardada.
-- **Por qué**: Separamos la dirección del pago para reducir la carga cognitiva del usuario.
-- **Validación**: No se permite avanzar al paso 2 si no hay una `addressId` seleccionada. Si el usuario no tiene direcciones, se le invita a crear una mediante un diálogo que se sincroniza con el `address.service.ts`.
+```text
+/checkout (Server Component)
+  └─ CheckoutForm: paso 1, dirección
+       └─ PaymentForm: paso 2, "Ir a Mercado Pago"
+            └─ createCheckoutPreferenceAction (Server Action)
+                 └─ paymentService.createCheckoutPreference
+                      ├─ orderService.createOrderFromCart  → orden PENDING (reutilizada)
+                      └─ preference.create (MP)            → init_point
+            └─ window.location = init_point                → el comprador paga en MP
+MP ──POST──▶ /api/webhooks/mercadopago
+              └─ orderService.confirmPayment               → PAID + stock + carrito vacío
+MP ──redirect──▶ /checkout/success?external_reference=<orderId>
+```
 
-### 2. Creación de la Orden (`order.actions.ts`)
-Al hacer clic en "Continuar al pago", el sistema ejecuta `createOrderAction`.
-- **Qué hace**:
-  1. Valida la sesión del usuario con Clerk.
-  2. Obtiene los productos actuales del carrito desde la base de datos.
-  3. Crea un registro en la tabla `Order` con estado `PENDING`.
-  4. Crea los registros `OrderItem` correspondientes.
-- **Decisión**: Creamos la orden *antes* del pago para tener una referencia interna (`orderId`) que podamos enviar a la pasarela de pagos. Esto permite trackear intentos de compra fallidos o abandonados.
+## 1. Página `/checkout` (`src/app/checkout/page.tsx`)
+- Si no hay sesión, redirige a `/sign-in?redirect_url=/checkout`.
+- Si el carrito está vacío, redirige a `/products`.
+- Si el carrito tiene productos inactivos, no muestra el formulario: lista esos productos y ofrece un botón a `/products`.
+- Si todo está bien, renderiza `CheckoutForm` con el carrito serializado y las direcciones del usuario.
 
-### 3. Generación de Preferencia (`/api/checkout/preference`)
-Una vez creada la orden en nuestra DB, el `PaymentForm.tsx` solicita una "Preferencia" a nuestra API interna.
-- **Por qué Mercado Pago**: Se eligió Mercado Pago por su amplia adopción en Latinoamérica y su facilidad para procesar moneda local (ARS, MXN, etc.) y cuotas.
-- **Lógica**: Enviamos el detalle de los productos, el ID de nuestra orden y las URLs de retorno (`back_urls`).
-- **Metadata**: Incluimos `order_id` en la metadata de la preferencia. Esto es crucial para que, cuando Mercado Pago nos avise que el pago fue exitoso, sepamos qué orden marcar como pagada.
+## 2. Dirección (`CheckoutForm.tsx`)
+- El paso 1 obliga a elegir una dirección guardada. Si el usuario no tiene ninguna, puede crearla desde el mismo diálogo del perfil.
+- No se puede avanzar al paso 2 sin `addressId`.
 
-### 4. Interfaz de Pago (`@mercadopago/sdk-react`)
-Mostramos el componente `Wallet` de Mercado Pago.
-- **Decisión**: Usamos el componente oficial "Wallet" en lugar de un checkout personalizado (Brick) para maximizar la confianza del usuario y aprovechar el "Smart Option" que recuerda los métodos de pago del cliente.
+## 3. Orden y preferencia (`PaymentForm.tsx` → `createCheckoutPreferenceAction`)
+"Ir a Mercado Pago" llama a la Server Action, que delega en `paymentService.createCheckoutPreference` (`src/services/payment.service.ts`).
 
-### 5. Webhook de Notificación (`/api/webhooks/mercadopago`)
-Cuando el usuario completa el pago en el portal de Mercado Pago, la pasarela envía un POST a nuestro webhook.
-- **Flujo de Verificación**:
-  1. Recibimos el `id` del pago.
-  2. Consultamos directamente a la API de Mercado Pago usando nuestro `ACCESS_TOKEN` para verificar el estado real (evita falsificaciones).
-  3. Si el estado es `approved`, extraemos el `order_id` de la metadata.
-  4. Ejecutamos `orderService.confirmPayment(orderId, paymentId)`.
-- **Decisión**: El webhook es la **única** fuente de verdad para confirmar el pago. Nunca confiamos en el redireccionamiento del frontend (`success_url`) para marcar una orden como pagada, ya que el usuario podría cerrar la pestaña antes de volver.
+### 3.1 `orderService.createOrderFromCart`
+Valida en el servidor; no confía en lo que mostró la UI:
+- **Dirección:** tiene que existir y ser del usuario. Si no, lanza "La dirección de envío no es válida".
+- **Productos activos:** si alguno se desactivó después de cargar la página, lanza un error con sus nombres.
+- **Variantes:** cada variante tiene que pertenecer a su producto.
+- **Stock:** valida, sin reservar, que la cantidad no supere el stock del producto, o el de la variante si la hay.
+- **Total:** se calcula en el servidor con el precio de la variante o, si no tiene, el del producto.
 
-### 6. Confirmación y Limpieza
-Tras el pago exitoso:
-1. El estado de la `Order` pasa a `PAID`.
-2. Se registra el `paymentId` externo para futuras auditorías o reembolsos.
-3. El carrito del usuario se vacía (lógica dentro de `confirmPayment`).
+Después guarda la orden con `orderRepository.upsertPendingForUser`:
+- **Hay como máximo una orden `PENDING` sin pago por usuario.** Si ya existe, se reutiliza: se reemplazan la dirección, el total, los items y `createdAt`. Si no, se crea una nueva. Antes, cada clic creaba otra orden `PENDING`.
+- `Order.shippingAddress` guarda una **copia** de la dirección (JSONB). Si después el usuario edita o borra la dirección, la orden conserva la original.
 
-## Resumen de Tecnologías Usadas
-- **Server Actions**: Para la creación de la orden (seguridad y tipado).
-- **Route Handlers (Next.js)**: Para el webhook y la creación de preferencias (comunicación server-to-server).
-- **SDK de Mercado Pago**: Integración oficial para mayor estabilidad.
-- **Metadata Mapping**: Puente de unión entre nuestra DB y el sistema externo de pagos.
+### 3.2 Preferencia de Mercado Pago
+- `items` con el precio unitario de cada línea y `currency_id: "ARS"` (`ORDER_CURRENCY`).
+- `external_reference` y `metadata.order_id`: el `id` de la orden. Así el webhook y la página de éxito saben qué orden es.
+- `back_urls` a `/checkout/success` (éxito y pendiente) y a `/checkout` (fallo). `auto_return: "approved"` se envía sólo si `NEXT_PUBLIC_APP_URL` es `https`, porque MP lo rechaza con `localhost`.
+- **Vence a la hora** (`expires` + `expiration_date_to`). Como la orden `PENDING` se reutiliza, una preferencia vieja no debe quedar pagable para siempre.
+- `notification_url`: `${NEXT_PUBLIC_APP_URL}/api/webhooks/mercadopago`.
+
+Los errores de negocio llegan al usuario con su mensaje. Los de MP se registran con `console.error` y se muestra "Error al crear la preferencia de pago".
+
+### 3.3 Redirección
+La acción devuelve `init_point` y el cliente hace `window.location.href = initPoint`. **No se usa el componente `Wallet` ni `@mercadopago/sdk-react`:** el pago ocurre en el sitio de Mercado Pago (Checkout Pro).
+
+## 4. Webhook (`src/app/api/webhooks/mercadopago/route.ts`)
+El webhook es **la única fuente de verdad** del pago. La redirección a `/checkout/success` nunca marca una orden como pagada, porque el comprador puede cerrar la pestaña o manipular la URL.
+
+### 4.1 Firma
+- Exige los headers `x-signature` y `x-request-id`; si faltan, responde 400.
+- Calcula el HMAC-SHA256 de `id:<data.id>;request-id:<x-request-id>;ts:<ts>;` con `MERCADOPAGO_WEBHOOK_SECRET` y lo compara con `v1` usando `timingSafeEqual`.
+- Compara los largos antes, porque `timingSafeEqual` lanza si los buffers difieren. Una firma malformada responde 401, no 500.
+
+### 4.2 Estado real del pago
+No se confía en el cuerpo de la notificación: se consulta el pago a la API de MP (`Payment.get`) y se usa `metadata.order_id`. Si el pago no tiene `order_id`, se ignora con 200.
+
+| Estado en MP | Acción |
+| --- | --- |
+| `approved` | `orderService.confirmPayment` (ver 4.3). Si confirma, `revalidateTag("products", { expire: 0 })`. |
+| `refunded`, `charged_back` | `orderService.cancelRefundedPayment`: `PAID` → `CANCELLED` y devuelve el stock. Si la orden ya está `SHIPPED`, no la toca y lo registra para revisión manual. |
+| `rejected`, `cancelled`, `pending`, `in_process` | Sólo se registra. La orden queda `PENDING` porque el comprador puede reintentar con la misma preferencia. |
+
+Si procesar falla, responde 500 para que MP reintente.
+
+### 4.3 `confirmPayment`: idempotencia y validaciones
+1. **Sólo una orden `PENDING` pasa a `PAID`.** Si ya está `PAID`, `SHIPPED` o `CANCELLED`, devuelve `already_processed` sin tocar nada. Los reintentos de MP no vuelven a vaciar el carrito ni a descontar stock.
+2. **El monto y la moneda tienen que coincidir** con `Order.totalAmount` (comparados en centavos) y `ARS`. Si no coinciden, devuelve `amount_mismatch`, lo registra y la orden queda `PENDING`.
+3. `orderRepository.transitionStatus` hace en **una transacción** el `updateMany` condicionado a `status = PENDING` (si otro webhook ganó la carrera, `changed: false`), guarda `paymentId` y descuenta el stock.
+4. **Sobreventa:** si otra compra se llevó el stock entre el checkout y el pago, la orden igual queda `PAID` (el dinero ya se cobró), el stock queda negativo y se registra un `console.error` para revisión manual.
+5. Vacía el carrito del usuario.
+
+## 5. Página de resultado (`/checkout/success`)
+Lee la orden por `external_reference`. `getOrderById` verifica que sea del usuario logueado. Según el estado muestra:
+- `PAID` o `SHIPPED`: pago confirmado.
+- `PENDING` con `collection_status=approved`: "confirmando". El webhook puede llegar después que el comprador.
+- `PENDING`: pago pendiente.
+- `CANCELLED`: orden cancelada.
+- Orden ajena o inexistente: vista genérica.
+
+No promete un email de confirmación, porque todavía no existe.
+
+## 6. Cancelaciones y devoluciones
+- **Desde el admin** (`updateOrderStatus`): `PENDING` → `CANCELLED`, `PAID` → `SHIPPED` o `CANCELLED`. Cancelar una orden `PAID` devuelve el stock.
+- **El dinero se devuelve a mano** desde el panel de MP. Al cancelar una orden pagada, el admin muestra un diálogo que avisa que no se hace la devolución y muestra el pago y el monto. Cuando después llega el webhook `refunded`, la orden ya está `CANCELLED` y no se hace nada más.
+
+## 7. Variables de entorno
+| Variable | Uso |
+| --- | --- |
+| `MERCADOPAGO_ACCESS_TOKEN` | SDK server-side (`src/lib/mercadopago.ts`). Si falta, el import lanza un error. |
+| `MERCADOPAGO_WEBHOOK_SECRET` | Validar la firma del webhook. |
+| `NEXT_PUBLIC_APP_URL` | `back_urls` y `notification_url`. En desarrollo tiene que ser una URL `https` pública (por ejemplo ngrok) para que MP llegue al webhook. |
+
+## 8. Pendientes
+- MP sandbox no está enviando las notificaciones al webhook (4.9.4). Para probar, hoy se simula un webhook firmado contra `localhost`.
+- No hay email transaccional (Fase 5).
 
 ---
-_Última actualización: 26 de abril de 2026_
+_Última actualización: 28 de noviembre de 2026_
