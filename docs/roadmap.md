@@ -13,7 +13,7 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 | Carrito | Completado | Carrito V1 autenticado con persistencia en DB, contador en tiempo real y UI fluida. |
 | Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago, webhook idempotente, control de stock y una sola orden pendiente por usuario. Las devoluciones son manuales desde el panel de MP. Falta resolver por qué MP no envía webhooks (4.9.4). |
 | Dashboard admin | Completado | CRUD de productos, órdenes, categorías y listado de usuarios. Server Actions protegidas con `requireAdmin()`. |
-| Hardening post-auditoría | En curso | 4.9.1–4.9.3 cerrados. 4.9.4 y 4.9.5 resueltos salvo los webhooks de MP y el proveedor de imágenes (Cloudinary, slice propio). Falta 4.9.6 (docs). |
+| Hardening post-auditoría | En curso | 4.9.1–4.9.3 y 4.9.6 cerrados. 4.9.4 y 4.9.5 resueltos salvo los webhooks de MP y el proveedor de imágenes (Cloudinary, slice propio). |
 | PC Builder | Pendiente | No iniciado. |
 
 ## Objetivos de ingeniería
@@ -55,7 +55,7 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
     - [x] Centralizar esquemas de Zod en `src/lib/validations/` — profile, address, product.
     - [x] Sincronización robusta con Webhooks de Clerk — logging, switch explícito, manejo de eventos no soportados.
     - [x] Estandarizar respuestas de Server Actions y serialización — completado en fase anterior.
-- [x] Documentación: `last_changes/FASE3.md`
+- [x] Documentación: `docs/historial/2026-07-14-fase-3-optimizacion.md`
 
 > Nota de auditoría: el JSON-LD de `ProductJsonLd` no escapa `<` y `pnpm lint` falla (ver 4.9.5).
 
@@ -165,12 +165,13 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [x] **Bug (encontrado en el QA, corregido el 28/11/2026):** editar un producto desde el admin borra datos. `ProductTable.tsx` arma el formulario con la fila de la tabla (sólo la imagen principal, `description: null`, `variants: []`, `isMain: false`) y `productRepository.update` reemplaza imágenes y variantes. Se pierden la descripción, las imágenes secundarias y las variantes, y la imagen deja de ser principal ("Sin imagen" en el admin). Afectados hoy: "Women Summer Dress" y "LED Floor Lamp" (sin imagen principal); "Placa madre " no tiene imágenes. Fix: `getProductForEditAction` carga el producto completo y sin caché al abrir el diálogo, y `productService` garantiza una imagen principal al crear o editar. Los datos ya perdidos (descripciones e imágenes secundarias de esos productos) no se pueden recuperar.
 - [ ] `productRepository.update` borra y recrea las variantes en cada edición: cambian sus `id`, y como `CartItem`/`OrderItem` usan `onDelete: SetNull`, los carritos y las órdenes pierden la variante. Hoy ningún producto tiene variantes. Fix: actualizar las variantes por `id` en vez de recrearlas.
 
-#### 4.9.6 P2 — Documentación desactualizada
-- [ ] `docs/architecture.md`: secciones 5, 10 y 11 describen el carrito y el admin como pendientes; actualizar al estado real.
-- [ ] `docs/checkout-flow.md`: dice que se usa el componente `Wallet`, pero hoy se redirige a `init_point`; documentar idempotencia y validaciones tras 4.9.2.
-- [ ] `docs/database.md`: actualizar sección 9 y el historial tras cambios de 4.9.3/4.9.4.
-- [ ] `README.md`: reemplazar el checklist inicial del MVP por descripción real, setup y variables de entorno.
-- [ ] Consolidar `last_changes/` y `docs/slice-*.md` en una sola ubicación (`docs/cambios/`).
+#### 4.9.6 P2 — Documentación desactualizada ✅
+- [x] `docs/architecture.md`: reescrito al estado real (dominios, RBAC con `requireAdmin`, caché con tags, deuda visible y prioridades).
+- [x] `docs/checkout-flow.md`: redirección a `init_point` (sin `Wallet`), orden `PENDING` reutilizada, validaciones, firma, idempotencia, monto, sobreventa, devoluciones manuales y variables.
+- [x] `docs/database.md`: reglas de imágenes y variantes, tabla de migraciones, estado frente al roadmap e historial. La sección 9 (stock) ya estaba al día desde 4.9.3.
+- [x] `README.md`: descripción real, requisitos, puesta en marcha, webhooks, variables de entorno, scripts y mapa de docs.
+- [x] `last_changes/` y `docs/slice-*.md` consolidados en `docs/historial/` (versionado, con índice). `docs/cambios/` queda para registros locales, en `.gitignore`. Los archivos de `last_changes/` también estaban ignorados y ahora se versionan.
+- [x] Referencias viejas quitadas: `@mercadopago/sdk-react` en `AGENTS.md` y `NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY` en `.env.example` (no se usan).
 
 ## Fase 5 - Diferenciación
 - [ ] PC Builder.
@@ -188,4 +189,4 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 ## Criterio de priorización actual
 Fase 4 completada funcionalmente, pero la auditoría detectó fallas de seguridad e integridad. **Antes de iniciar la Fase 5 (PC Builder) se debe cerrar la Fase 4.9**, en orden: 4.9.1 → 4.9.2 → 4.9.3 → 4.9.4, y luego 4.9.5/4.9.6. La CI con `pnpm lint` y `pnpm build` conviene sumarla junto a 4.9.5.
 
-_Última actualización: 24 de noviembre de 2026_
+_Última actualización: 28 de noviembre de 2026_
