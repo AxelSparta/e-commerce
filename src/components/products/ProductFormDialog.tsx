@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-interface ProductFormData {
+export interface ProductFormData {
   id: string;
   name: string;
   slug: string;

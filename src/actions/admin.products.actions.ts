@@ -23,6 +23,20 @@ export async function getProductsAction(page = 1, pageSize = 10) {
   }
 }
 
+export async function getProductForEditAction(id: string) {
+  try {
+    await requireAdmin();
+    const product = await productService.getProductForAdmin(id);
+    return { success: true, data: product };
+  } catch (error) {
+    console.error("Error al obtener producto:", error);
+    return {
+      success: false,
+      error: toActionError(error, "Error al obtener el producto"),
+    };
+  }
+}
+
 export async function createProductAction(data: CreateProductInput) {
   try {
     await requireAdmin();
