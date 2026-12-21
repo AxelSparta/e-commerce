@@ -58,7 +58,9 @@ La acción devuelve `init_point` y el cliente hace `window.location.href = initP
 ## 4. Webhook (`src/app/api/webhooks/mercadopago/route.ts`)
 El webhook es **la única fuente de verdad** del pago. La redirección a `/checkout/success` nunca marca una orden como pagada, porque el comprador puede cerrar la pestaña o manipular la URL.
 
-### 4.1 Firma
+### 4.1 Formato y firma
+- **Sólo se procesa el formato webhook** (`?data.id=<id>&type=payment`). Por cada evento, MP manda también un duplicado en el formato IPN viejo (`?topic=payment&id=…` o `?topic=merchant_order&id=…`), cuya firma no sigue este esquema. Ese duplicado se responde con 200 sin procesarlo, para que MP no lo reintente.
+- Cada aviso recibido y cada rechazo (400/401), con su motivo, se registran. Sin esos logs, un aviso rechazado es indistinguible de uno que nunca llegó.
 - Exige los headers `x-signature` y `x-request-id`; si faltan, responde 400.
 - Calcula el HMAC-SHA256 de `id:<data.id>;request-id:<x-request-id>;ts:<ts>;` con `MERCADOPAGO_WEBHOOK_SECRET` y lo compara con `v1` usando `timingSafeEqual`.
 - Compara los largos antes, porque `timingSafeEqual` lanza si los buffers difieren. Una firma malformada responde 401, no 500.
@@ -72,7 +74,7 @@ No se confía en el cuerpo de la notificación: se consulta el pago a la API de 
 | `refunded`, `charged_back` | `orderService.cancelRefundedPayment`: `PAID` → `CANCELLED` y devuelve el stock. Si la orden ya está `SHIPPED`, no la toca y lo registra para revisión manual. |
 | `rejected`, `cancelled`, `pending`, `in_process` | Sólo se registra. La orden queda `PENDING` porque el comprador puede reintentar con la misma preferencia. |
 
-Si procesar falla, responde 500 para que MP reintente.
+Si MP responde que el pago no existe (404, por ejemplo con el id `123456` de "Simular notificación" del panel), se registra y se responde 200, porque reintentar no lo arregla. Cualquier otro fallo responde 500 para que MP reintente.
 
 ### 4.3 `confirmPayment`: idempotencia y validaciones
 1. **Sólo una orden `PENDING` pasa a `PAID`.** Si ya está `PAID`, `SHIPPED` o `CANCELLED`, devuelve `already_processed` sin tocar nada. Los reintentos de MP no vuelven a vaciar el carrito ni a descontar stock.
@@ -100,11 +102,10 @@ No promete un email de confirmación, porque todavía no existe.
 | --- | --- |
 | `MERCADOPAGO_ACCESS_TOKEN` | SDK server-side (`src/lib/mercadopago.ts`). Si falta, el import lanza un error. |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Validar la firma del webhook. |
-| `NEXT_PUBLIC_APP_URL` | `back_urls` y `notification_url`. En desarrollo tiene que ser una URL `https` pública (por ejemplo ngrok) para que MP llegue al webhook. |
+| `NEXT_PUBLIC_APP_URL` | `back_urls` y `notification_url`. En desarrollo tiene que ser una URL `https` pública (por ejemplo ngrok) para que MP llegue al webhook. En el panel de Developers de la app del vendedor de prueba también está configurada esa URL con el evento "Pagos"; `MERCADOPAGO_WEBHOOK_SECRET` es la clave secreta de esa configuración. |
 
 ## 8. Pendientes
-- MP sandbox no está enviando las notificaciones al webhook (4.9.4). Para probar, hoy se simula un webhook firmado contra `localhost`.
 - No hay email transaccional (Fase 5).
 
 ---
-_Última actualización: 28 de noviembre de 2026_
+_Última actualización: 21 de diciembre de 2026_

@@ -11,9 +11,9 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 | Perfil de usuario | Completado | Perfil básico y CRUD de direcciones funcional. |
 | Catálogo base | Completado | Listado, búsqueda (Enter-only), filtros y detalle por slug funcional. |
 | Carrito | Completado | Carrito V1 autenticado con persistencia en DB, contador en tiempo real y UI fluida. |
-| Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago, webhook idempotente, control de stock y una sola orden pendiente por usuario. Las devoluciones son manuales desde el panel de MP. Falta resolver por qué MP no envía webhooks (4.9.4). |
+| Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago, webhook idempotente, control de stock y una sola orden pendiente por usuario. Las devoluciones son manuales desde el panel de MP. Los webhooks de MP llegan y confirman el pago (verificado el 21/12/2026). |
 | Dashboard admin | Completado | CRUD de productos, órdenes, categorías y listado de usuarios. Server Actions protegidas con `requireAdmin()`. |
-| Hardening post-auditoría | En curso | 4.9.1–4.9.3 y 4.9.6 cerrados. 4.9.4 y 4.9.5 resueltos salvo los webhooks de MP y el proveedor de imágenes (Cloudinary, slice propio). |
+| Hardening post-auditoría | En curso | 4.9.1–4.9.3 y 4.9.6 cerrados. 4.9.4 y 4.9.5 resueltos salvo el proveedor de imágenes (Cloudinary, slice propio). |
 | PC Builder | Pendiente | No iniciado. |
 
 ## Objetivos de ingeniería
@@ -146,7 +146,7 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [x] `/checkout/success` ya no promete email: lee la orden por `external_reference` y muestra pagado, confirmando, pendiente o cancelado.
 - [x] Snapshot de dirección en `Order.shippingAddress` (migración `20261124120000_order_shipping_address`, con backfill). El admin la ve en la columna "Envío" de órdenes.
 - [x] Devolución del dinero al cancelar una orden `PAID`: se decidió que sea **manual** desde el panel de MP. En el admin, "Cancelar" sobre una orden pagada abre un diálogo que avisa que no se devuelve el dinero y muestra el pago y el monto a devolver. Si el webhook `refunded` llega con la orden ya `CANCELLED`, no hace nada (`transitionStatus` PAID → CANCELLED no aplica).
-- [ ] Investigar por qué MP sandbox no envió el webhook del pago `190394369003` (el `notification_url` era correcto y el túnel estaba activo). El historial de notificaciones del panel de Developers no muestra ningún envío (24/11/2026). Próximo paso: configurar la URL y el evento "Pagos" en el panel y usar "Simular notificación".
+- [x] Webhooks de MP (21/12/2026). Con la URL y el evento "Pagos" configurados en el panel, "Simular notificación" pasó la firma y una compra sandbox real (pago `195585402879`, orden `821bea83…`) quedó `PAID` sólo con el webhook. No se puede saber con certeza por qué no llegó el del 24/11, porque los rechazos no se registraban. Ahora se registran. Arreglos: el duplicado IPN (`?topic=…&id=…`), que no pasa la firma, se ignora con 200; un pago inexistente (404 de MP, como el de la simulación) responde 200 en vez de 500.
 - [x] Quitados los `console.log` de `PaymentForm.tsx` y `AddressDialog.tsx`.
 
 #### 4.9.5 P1 — Caché, consistencia de datos y calidad
@@ -190,4 +190,4 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 ## Criterio de priorización actual
 Fase 4 completada funcionalmente, pero la auditoría detectó fallas de seguridad e integridad. **Antes de iniciar la Fase 5 (PC Builder) se debe cerrar la Fase 4.9**, en orden: 4.9.1 → 4.9.2 → 4.9.3 → 4.9.4, y luego 4.9.5/4.9.6. La CI con `pnpm lint` y `pnpm build` conviene sumarla junto a 4.9.5.
 
-_Última actualización: 28 de noviembre de 2026_
+_Última actualización: 21 de diciembre de 2026_
