@@ -6,6 +6,17 @@ import { NextResponse } from "next/server";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+/**
+ * Responde un rechazo y lo registra: sin el log, un aviso real de MP que no
+ * pasa la validación es indistinguible de uno que nunca llegó.
+ */
+function reject(status: number, reason: string, query: string) {
+  console.error(
+    `Webhook de MP rechazado (${status}): ${reason}. Query: ${query}`,
+  );
+  return new NextResponse(reason, { status });
+}
+
 export async function POST(req: Request) {
   const webhookSecret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
 
@@ -15,29 +26,40 @@ export async function POST(req: Request) {
     );
   }
 
+  const { search, searchParams } = new URL(req.url);
+  const query = search || "(vacía)";
   const signature = req.headers.get("x-signature");
   const requestId = req.headers.get("x-request-id");
 
+  console.info(
+    `Webhook de MP recibido. Query: ${query}. x-signature: ${signature ? "sí" : "no"}, x-request-id: ${requestId ?? "no"}`,
+  );
+
+  // Por cada evento, MP manda también un duplicado en el formato IPN viejo
+  // (?topic=...&id=...), cuya firma no sigue el esquema de data.id. Se procesa
+  // sólo el formato webhook (?data.id=...&type=...); el IPN se ignora con 200
+  // para que MP no lo reintente. No se procesa nada, así que es seguro.
+  if (searchParams.has("topic")) {
+    console.info(`Webhook de MP: notificación IPN ignorada. Query: ${query}`);
+    return new NextResponse(null, { status: 200 });
+  }
+
   if (!signature || !requestId) {
-    return new NextResponse("Missing webhook headers", { status: 400 });
+    return reject(400, "Missing webhook headers", query);
   }
 
   const body = await req.text();
-  const { searchParams } = new URL(req.url);
   let payload: { type?: string; data?: { id?: string } };
   try {
     payload = JSON.parse(body);
   } catch {
-    return new NextResponse("Invalid JSON body", { status: 400 });
+    return reject(400, "Invalid JSON body", query);
   }
 
-  const dataIdFromParams =
-    searchParams.get("data.id") || searchParams.get("id");
-  const dataIdFromBody = payload.data?.id;
-  const dataId = dataIdFromParams || dataIdFromBody;
+  const dataId = searchParams.get("data.id") || payload.data?.id;
 
   if (!dataId) {
-    return new NextResponse("Missing data.id", { status: 400 });
+    return reject(400, "Missing data.id", query);
   }
 
   const parts = signature.split(",");
@@ -58,7 +80,7 @@ export async function POST(req: Request) {
   });
 
   if (!ts || !hash) {
-    return new NextResponse("Invalid signature format", { status: 401 });
+    return reject(401, "Invalid signature format", query);
   }
 
   const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
@@ -75,10 +97,10 @@ export async function POST(req: Request) {
     timingSafeEqual(receivedBuffer, expectedBuffer);
 
   if (!isValid) {
-    return new NextResponse("Invalid signature", { status: 401 });
+    return reject(401, "Invalid signature", query);
   }
 
-  const topic = searchParams.get("topic") || payload.type;
+  const topic = searchParams.get("type") || payload.type;
 
   if (topic === "payment" && dataId) {
     try {
@@ -123,6 +145,18 @@ export async function POST(req: Request) {
           );
       }
     } catch (error) {
+      // El SDK lanza el cuerpo de la respuesta de MP. Un pago inexistente (por
+      // ejemplo el id 123456 de "Simular notificación") no se arregla
+      // reintentando: se registra y se responde 200 para que MP no insista.
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "status" in error &&
+        error.status === 404
+      ) {
+        console.error(`Webhook de MP: el pago ${dataId} no existe, ignorado`);
+        return new NextResponse(null, { status: 200 });
+      }
       console.error("Error processing Mercado Pago webhook:", error);
       return new NextResponse("Internal Server Error", { status: 500 });
     }
