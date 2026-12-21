@@ -45,7 +45,7 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - Al editar un producto, `productRepository.update` borra y recrea todas sus imágenes.
 
 ### `ProductVariant`
-- Variantes opcionales por producto con stock y precio propio.
+- Variantes opcionales por producto con stock y precio propio. `price` es opcional: `NULL` significa que la variante usa el precio del producto. En el formulario del admin, dejar el precio vacío guarda `NULL` (no `0`); si se carga, tiene que ser positivo.
 - Si una línea de carrito/orden tiene variante, el stock que cuenta es el de la variante; si no, el `Product.stock`.
 - Puede ser referenciada por `CartItem` y `OrderItem`, con `onDelete: SetNull`.
 - Al editar un producto, `productRepository.update` sincroniza las variantes por `id` en una transacción:
@@ -136,3 +136,4 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - 24 de noviembre de 2026: el rol queda sólo en `User.role` y las reseñas dejan de exponer email y `clerkId` del autor (Fase 4.9.5).
 - 28 de noviembre de 2026: una imagen principal garantizada por producto (Fase 4.9.6).
 - 28 de noviembre de 2026: las variantes se sincronizan por `id` al editar un producto, en vez de recrearse.
+- 21 de diciembre de 2026: el precio vacío de una variante se guarda como `NULL` en vez de `0`.

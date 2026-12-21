@@ -514,6 +514,9 @@ export function ProductFormDialog({
                               placeholder="$"
                               className="h-8 text-xs"
                               {...f}
+                              // Sin precio el valor es undefined: "" mantiene el
+                              // input controlado (el schema lo vuelve undefined).
+                              value={f.value ?? ""}
                             />
                           </FormControl>
                           <FormMessage />
