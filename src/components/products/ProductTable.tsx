@@ -80,6 +80,7 @@ export function ProductTable({
         position: img.position,
       })),
       variants: product.variants.map((v) => ({
+        id: v.id,
         name: v.name,
         price: v.price,
         stock: v.stock,

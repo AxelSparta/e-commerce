@@ -26,6 +26,8 @@ export const productSchema = z.object({
   variants: z
     .array(
       z.object({
+        // Presente en variantes ya guardadas: se actualizan por `id`.
+        id: z.string().optional(),
         name: z.string().min(1, "El nombre es requerido"),
         price: z.coerce.number().optional(),
         stock: z.coerce.number().int().min(0).default(0),
