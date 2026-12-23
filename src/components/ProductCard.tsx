@@ -1,9 +1,42 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { SerializedProductWithImages } from "@/types/prisma";
-import { Eye } from "lucide-react";
+import { Eye, SlidersHorizontal } from "lucide-react";
 import { Button } from "./ui/button";
 import { AddToCartButton } from "./products/AddToCartButton";
+import { ProductPrice } from "./products/ProductPrice";
+
+/** Con variantes hay que elegir una: lleva al detalle en vez de agregar. */
+function CardCartButton({
+  product,
+  ...props
+}: {
+  product: SerializedProductWithImages;
+  variant: "secondary" | "outline";
+  size: "icon" | "sm";
+  className: string;
+}) {
+  if (product.variants.length > 0) {
+    return (
+      <Button asChild {...props}>
+        <Link
+          href={`/products/${product.slug}`}
+          aria-label={`Elegir opciones de ${product.name}`}
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+        </Link>
+      </Button>
+    );
+  }
+  return (
+    <AddToCartButton
+      productId={product.id}
+      disabled={product.stock <= 0}
+      showText={false}
+      {...props}
+    />
+  );
+}
 
 export function ProductCard({
   product,
@@ -40,12 +73,10 @@ export function ProductCard({
               <Eye className="w-4 h-4" />
             </Button>
           </Link>
-          <AddToCartButton
-            productId={product.id}
-            disabled={product.stock <= 0}
+          <CardCartButton
+            product={product}
             variant="secondary"
             size="icon"
-            showText={false}
             className="rounded-full shadow-lg"
           />
         </div>
@@ -65,21 +96,15 @@ export function ProductCard({
         </div>
 
         <div className="mt-auto pt-4 flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-xs text-muted-foreground line-through">
-              $ {(Number(product.price) * 1.2).toFixed(2)}
-            </span>
-            <span className="text-xl font-black text-principal">
-              ${Number(product.price).toLocaleString("es-ES")}
-            </span>
-          </div>
+          <ProductPrice
+            price={product.price}
+            compareAtPrice={product.compareAtPrice}
+          />
 
-          <AddToCartButton
-            productId={product.id}
-            disabled={product.stock <= 0}
+          <CardCartButton
+            product={product}
             variant="outline"
             size="sm"
-            showText={false}
             className="rounded-full border-principal/20 hover:bg-principal hover:text-white transition-all"
           />
         </div>

@@ -35,6 +35,7 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
 
     if (searchTerm.trim()) {
       params.set("search", searchTerm.trim());
@@ -48,6 +49,7 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
   const handlePriceSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
 
     if (minPrice) params.set("minPrice", minPrice);
     else params.delete("minPrice");
@@ -60,9 +62,18 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
 
   const handleClearSearch = () => {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
     params.delete("search");
     router.push(`/products?${params.toString()}`);
     setSearchTerm("");
+  };
+
+  // Cambiar de categoría vuelve a la primera página.
+  const categoryHref = (name: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
+    params.set("category", name);
+    return `/products?${params.toString()}`;
   };
 
   const clearFilters = () => {
@@ -148,10 +159,7 @@ export function FilterSidebar({ categories }: FilterSidebarProps) {
                 {categories.map((category) => (
                   <Link
                     key={category.id}
-                    href={`/products?${new URLSearchParams({
-                      ...Object.fromEntries(searchParams.entries()),
-                      category: category.name,
-                    }).toString()}`}
+                    href={categoryHref(category.name)}
                     className={`flex items-center gap-3 py-2 px-3 rounded-lg transition-colors group ${
                       currentCategory === category.name
                         ? "bg-principal/10 text-principal font-bold"

@@ -27,6 +27,7 @@ import {
 import Image from "next/image";
 import { toast } from "sonner";
 import Link from "next/link";
+import { getUnitPrice } from "@/lib/item-price";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/hooks/use-cart";
 import type { SerializedCartWithItems } from "@/types/prisma";
@@ -83,7 +84,7 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
     cart?.items?.reduce((acc: number, item) => acc + item.quantity, 0) || 0;
   const totalPrice =
     cart?.items?.reduce(
-      (acc: number, item) => acc + Number(item.product.price) * item.quantity,
+      (acc: number, item) => acc + getUnitPrice(item) * item.quantity,
       0,
     ) || 0;
 
@@ -157,7 +158,7 @@ export function CartDrawer({ children }: { children: React.ReactNode }) {
                         </p>
                       )}
                       <p className="text-sm font-black text-principal mt-1">
-                        ${Number(item.product.price).toLocaleString("es-ES")}
+                        ${getUnitPrice(item).toLocaleString("es-ES")}
                       </p>
                     </div>
                     <div className="flex items-center justify-between mt-2">

@@ -45,6 +45,11 @@ export const cartService = {
       throw new Error("La variante seleccionada no pertenece a este producto");
     }
 
+    // Sin elegir opción se cobraría el precio base, con el stock equivocado.
+    if (!variant && product._count.variants > 0) {
+      throw new Error(`Elegí una opción de ${product.name}`);
+    }
+
     const available = variant ? variant.stock : product.stock;
     const name = variant ? `${product.name} (${variant.name})` : product.name;
     const inCart = await cartRepository.getItemQuantity(
@@ -57,6 +62,21 @@ export const cartService = {
     }
 
     return cartRepository.addItem(clerkId, productId, variantId, quantity);
+  },
+
+  /** Agrega varios productos; los que fallan no frenan al resto. */
+  async addMany(clerkId: string, productIds: string[]) {
+    const errors: string[] = [];
+    for (const productId of productIds) {
+      try {
+        await this.addToCart(clerkId, { productId, quantity: 1 });
+      } catch (error) {
+        errors.push(
+          error instanceof Error ? error.message : "No se pudo agregar",
+        );
+      }
+    }
+    return errors;
   },
 
   async updateQuantity(clerkId: string, input: UpdateCartItemInput) {

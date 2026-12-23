@@ -50,6 +50,13 @@ export default async function ProfilePage() {
               >
                 <Link href="/profile/orders">Mis Pedidos</Link>
               </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="rounded-xl border-border/50"
+              >
+                <Link href="/profile/favorites">Favoritos</Link>
+              </Button>
               {isAdmin && (
                 <Button
                   asChild

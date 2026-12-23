@@ -1,14 +1,46 @@
+import type {
+  ProductFilters,
+  ProductSort,
+} from "@/repositories/product.repository";
 import { productService } from "@/services/product.service";
-import type { ProductFilters } from "@/repositories/product.repository";
-import { ProductCard } from "./ProductCard";
 import type { SerializedProductWithImages } from "@/types/prisma";
+import { Pagination } from "./Pagination";
+import { ProductCard } from "./ProductCard";
+
+export function ProductGrid({
+  products,
+}: {
+  products: SerializedProductWithImages[];
+}) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-8">
+      {products.map((product) => (
+        <ProductCard key={product.id} product={product} />
+      ))}
+    </div>
+  );
+}
 
 interface ProductsProps {
   filters?: ProductFilters;
+  page?: number;
+  pageSize?: number;
+  sort?: ProductSort;
+  paginated?: boolean;
 }
 
-export async function Products({ filters }: ProductsProps) {
-  const products = await productService.getProducts(filters);
+export async function Products({
+  filters,
+  page = 1,
+  pageSize = 24,
+  sort,
+  paginated = false,
+}: ProductsProps) {
+  const { products, totalPages } = await productService.getProducts(filters, {
+    page,
+    pageSize,
+    sort,
+  });
 
   if (products.length === 0) {
     return (
@@ -24,13 +56,9 @@ export async function Products({ filters }: ProductsProps) {
   }
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-8">
-      {products.map((product) => (
-        <ProductCard
-          key={product.id}
-          product={product as SerializedProductWithImages}
-        />
-      ))}
-    </div>
+    <>
+      <ProductGrid products={products} />
+      {paginated && <Pagination page={page} totalPages={totalPages} />}
+    </>
   );
 }

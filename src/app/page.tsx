@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { BentoGrid, BentoItem } from "@/components/BentoGrid";
 import { Products } from "@/components/Products";
 
@@ -9,8 +10,8 @@ export default async function Home() {
         <h2 className="text-3xl font-bold tracking-tight mb-8">Categorías</h2>
         <BentoGrid>
           <BentoItem
-            title="CPUs"
-            href="/products?category=CPUs"
+            title="Procesadores"
+            href="/products?category=Procesadores"
             span="row-span-2 md:col-span-2 md:row-span-2"
             className="bg-blue-500/10 hover:bg-blue-500/20"
           >
@@ -24,8 +25,8 @@ export default async function Home() {
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-blue-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="GPUs"
-            href="/products?category=GPUs"
+            title="Placas de Video"
+            href="/products?category=Placas%20de%20Video"
             span="md:col-span-2"
             className="bg-purple-500/10 hover:bg-purple-500/20"
           >
@@ -39,8 +40,8 @@ export default async function Home() {
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-purple-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="RAM"
-            href="/products?category=RAM"
+            title="Memorias RAM"
+            href="/products?category=Memorias%20RAM"
             span="md:col-span-1"
             className="bg-emerald-500/10 hover:bg-emerald-500/20"
           >
@@ -67,8 +68,8 @@ export default async function Home() {
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-amber-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="Placas Base"
-            href="/products?category=Placas%20Base"
+            title="Mothers"
+            href="/products?category=Mothers"
             span="sm:col-span-2 md:col-span-2"
             className="bg-rose-500/10 hover:bg-rose-500/20"
           >
@@ -100,10 +101,16 @@ export default async function Home() {
       <section className="container mx-auto px-4">
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-3xl font-bold tracking-tight">
-            Productos Destacados
+            Últimos ingresos
           </h2>
+          <Link
+            href="/products"
+            className="text-sm font-medium text-principal hover:underline"
+          >
+            Ver todos
+          </Link>
         </div>
-        <Products />
+        <Products pageSize={10} />
       </section>
     </div>
   );

@@ -10,6 +10,7 @@ import { useCart } from "@/hooks/use-cart";
 
 interface AddToCartButtonProps {
   productId: string;
+  variantId?: string;
   disabled?: boolean;
   className?: string;
   variant?:
@@ -27,6 +28,7 @@ interface AddToCartButtonProps {
 
 export function AddToCartButton({
   productId,
+  variantId,
   disabled,
   className,
   variant = "principal",
@@ -39,7 +41,7 @@ export function AddToCartButton({
 
   const handleAddToCart = () => {
     startTransition(async () => {
-      const result = await addToCartAction(productId);
+      const result = await addToCartAction(productId, variantId);
       if (!result.success) {
         toast.error(result.error);
         return;

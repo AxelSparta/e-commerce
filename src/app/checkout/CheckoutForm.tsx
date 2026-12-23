@@ -7,6 +7,7 @@ import type { SerializedCartWithItems } from "@/types/prisma";
 import type { Address } from "@/generated/prisma/client";
 import { AddressDialog } from "@/components/profile/AddressDialog";
 import { MapPin, CheckCircle2, ShoppingBag, Plus } from "lucide-react";
+import { getUnitPrice } from "@/lib/item-price";
 import { PaymentForm } from "./PaymentForm";
 import Image from "next/image";
 
@@ -30,7 +31,7 @@ export function CheckoutForm({ cart, initialAddresses }: CheckoutFormProps) {
   }, [initialAddresses, selectedAddressId]);
 
   const totalPrice = cart.items.reduce(
-    (acc, item) => acc + Number(item.product.price) * item.quantity,
+    (acc, item) => acc + getUnitPrice(item) * item.quantity,
     0,
   );
 
@@ -189,12 +190,13 @@ export function CheckoutForm({ cart, initialAddresses }: CheckoutFormProps) {
                   <div className="flex-1 min-w-0 py-0.5">
                     <h4 className="text-sm font-bold truncate">
                       {item.product.name}
+                      {item.variant && ` (${item.variant.name})`}
                     </h4>
                     <p className="text-sm font-black text-principal mt-1">
                       $
-                      {(
-                        Number(item.product.price) * item.quantity
-                      ).toLocaleString("es-ES")}
+                      {(getUnitPrice(item) * item.quantity).toLocaleString(
+                        "es-ES",
+                      )}
                     </p>
                   </div>
                 </div>

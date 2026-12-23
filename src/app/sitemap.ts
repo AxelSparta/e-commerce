@@ -3,11 +3,11 @@ import type { MetadataRoute } from "next";
 import { SITE_URL as url } from "@/lib/site-url";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await productService.getProducts();
+  const products = await productService.getProductSlugs();
 
   const productUrls: MetadataRoute.Sitemap = products.map((product) => ({
     url: `${url}/products/${product.slug}`,
-    lastModified: new Date(),
+    lastModified: product.updatedAt,
     changeFrequency: "weekly" as const,
     priority: 0.8,
   }));
@@ -24,6 +24,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.9,
+    },
+    {
+      url: `${url}/arma-tu-pc`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.7,
     },
     ...productUrls,
   ];

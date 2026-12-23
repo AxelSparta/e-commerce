@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Trash2, Loader2 } from "lucide-react";
+import { Plus, Trash2, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -26,7 +27,13 @@ import {
   createProductAction,
   updateProductAction,
 } from "@/actions/admin.products.actions";
-import { useEffect, useState } from "react";
+import { createImageUploadSignatureAction } from "@/actions/admin.images.actions";
+import { useEffect, useRef, useState } from "react";
+import {
+  getImageFileError,
+  IMAGE_ACCEPT,
+  uploadImage,
+} from "@/lib/upload-image";
 import { productSchema } from "@/lib/validations/product";
 import type { z } from "zod";
 import type { Category } from "@/generated/prisma/client";
@@ -44,8 +51,11 @@ export interface ProductFormData {
   slug: string;
   description: string | null;
   price: number;
+  compareAtPrice: number | null;
   stock: number;
   isActive: boolean;
+  socket: string | null;
+  memoryType: string | null;
   categoryId: string | null;
   images: {
     imageUrl: string;
@@ -101,6 +111,9 @@ export function ProductFormDialog({
   onSuccess,
 }: ProductFormDialogProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
 
   const form = useForm<z.infer<typeof productSchema>>({
     resolver: zodResolver(productSchema),
@@ -111,6 +124,8 @@ export function ProductFormDialog({
       price: 0,
       stock: 0,
       isActive: true,
+      socket: "",
+      memoryType: "",
       categoryId: "",
       images: [],
       variants: [],
@@ -143,8 +158,11 @@ export function ProductFormDialog({
           slug: product.slug,
           description: product.description ?? "",
           price: product.price,
+          compareAtPrice: product.compareAtPrice ?? undefined,
           stock: product.stock,
           isActive: product.isActive,
+          socket: product.socket ?? "",
+          memoryType: product.memoryType ?? "",
           categoryId: product.categoryId ?? "",
           images: product.images.map((img) => ({
             imageUrl: img.imageUrl,
@@ -165,15 +183,71 @@ export function ProductFormDialog({
           slug: "",
           description: "",
           price: 0,
+          compareAtPrice: undefined,
           stock: 0,
           isActive: true,
+          socket: "",
+          memoryType: "",
           categoryId: "",
           images: [],
           variants: [],
         });
       }
     }
+    // Al cerrar o cambiar de producto se cancela la subida en curso: si no, la
+    // imagen terminaría agregada al formulario de otro producto.
+    return () => uploadAbortRef.current?.abort();
   }, [product, open, form]);
+
+  async function handleUpload(files: File[]) {
+    const validFiles = files.filter((file) => {
+      const error = getImageFileError(file);
+      if (error) toast.error(error);
+      return !error;
+    });
+    if (validFiles.length === 0) return;
+
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+    setUploading(true);
+
+    try {
+      const signature = await createImageUploadSignatureAction();
+      if (controller.signal.aborted) return;
+      if (!signature.data) {
+        toast.error(signature.error || "Error al preparar la subida");
+        return;
+      }
+      const { data } = signature;
+
+      const results = await Promise.allSettled(
+        validFiles.map((file) => uploadImage(file, data, controller.signal)),
+      );
+      if (controller.signal.aborted) return;
+
+      results.forEach((result, i) => {
+        if (result.status === "fulfilled") {
+          appendImage(
+            { imageUrl: result.value, altText: "", isMain: false, position: 0 },
+            { shouldFocus: false },
+          );
+        } else {
+          console.error("Error al subir la imagen:", result.reason);
+          toast.error(`No se pudo subir ${validFiles[i].name}`, {
+            description:
+              result.reason instanceof Error
+                ? result.reason.message
+                : undefined,
+          });
+        }
+      });
+    } catch {
+      if (!controller.signal.aborted) toast.error("Error al subir la imagen");
+    } finally {
+      // Una subida cancelada no debe apagar el indicador de una más nueva.
+      if (uploadAbortRef.current === controller) setUploading(false);
+    }
+  }
 
   function generateSlug(name: string) {
     return name
@@ -187,6 +261,8 @@ export function ProductFormDialog({
     try {
       const payload = {
         ...values,
+        // undefined dejaría la oferta como está: null la quita.
+        compareAtPrice: values.compareAtPrice ?? null,
         images: values.images.map((img, i) => ({
           ...img,
           position: i,
@@ -289,7 +365,7 @@ export function ProductFormDialog({
               )}
             />
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="price"
@@ -300,6 +376,26 @@ export function ProductFormDialog({
                       <PriceInput
                         value={field.value}
                         onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="compareAtPrice"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Precio anterior (opcional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="Sólo si está en oferta"
+                        {...field}
+                        value={field.value ?? ""}
                       />
                     </FormControl>
                     <FormMessage />
@@ -348,6 +444,35 @@ export function ProductFormDialog({
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="socket"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Socket (procesador o mother)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Ej: AM5" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="memoryType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tipo de memoria</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Ej: DDR5" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
             <FormField
               control={form.control}
               name="isActive"
@@ -373,26 +498,38 @@ export function ProductFormDialog({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <FormLabel className="text-base">Imágenes</FormLabel>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={IMAGE_ACCEPT}
+                  multiple
+                  hidden
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    // Permite volver a elegir el mismo archivo.
+                    e.target.value = "";
+                    handleUpload(files);
+                  }}
+                />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    appendImage({
-                      imageUrl: "",
-                      altText: "",
-                      isMain: false,
-                      position: 0,
-                    })
-                  }
+                  disabled={uploading || submitting}
+                  onClick={() => fileInputRef.current?.click()}
                 >
-                  <Plus className="size-3 mr-1" />
-                  Agregar imagen
+                  {uploading ? (
+                    <Loader2 className="size-3 mr-1 animate-spin" />
+                  ) : (
+                    <Upload className="size-3 mr-1" />
+                  )}
+                  {uploading ? "Subiendo..." : "Subir imágenes"}
                 </Button>
               </div>
               {imageFields.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  Sin imágenes. Agregá al menos una URL de imagen.
+                  Sin imágenes. Subí al menos una (JPG, PNG, WebP o AVIF, hasta
+                  10 MB).
                 </p>
               )}
               {imageFields.map((field, index) => (
@@ -400,24 +537,14 @@ export function ProductFormDialog({
                   key={field.id}
                   className="flex items-start gap-2 p-3 rounded-lg border"
                 >
-                  <div className="flex-1 grid grid-cols-[1fr_80px] gap-2">
-                    <FormField
-                      control={form.control}
-                      name={`images.${index}.imageUrl`}
-                      render={({ field: f }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs">URL</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="https://..."
-                              className="h-8 text-xs"
-                              {...f}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <Image
+                    src={field.imageUrl}
+                    alt={field.altText || `Imagen ${index + 1}`}
+                    width={64}
+                    height={64}
+                    className="size-16 shrink-0 rounded-md border object-cover"
+                  />
+                  <div className="flex-1">
                     <FormField
                       control={form.control}
                       name={`images.${index}.altText`}
@@ -428,7 +555,7 @@ export function ProductFormDialog({
                           </FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="Alt"
+                              placeholder="Descripción de la imagen"
                               className="h-8 text-xs"
                               {...f}
                             />
@@ -563,7 +690,7 @@ export function ProductFormDialog({
             <DialogFooter>
               <Button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || uploading}
                 className="bg-principal hover:bg-principal/90 w-full sm:w-auto"
               >
                 {submitting && <Loader2 className="size-4 mr-2 animate-spin" />}
