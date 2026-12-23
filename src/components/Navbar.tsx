@@ -1,6 +1,14 @@
 "use client";
 
-import { Menu, Search, ShoppingCart, User, X, UserCog } from "lucide-react";
+import {
+  Heart,
+  Menu,
+  Search,
+  ShoppingCart,
+  User,
+  X,
+  UserCog,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -28,6 +36,7 @@ export function Navbar() {
 
     const params = new URLSearchParams(searchParams.toString());
     params.set("search", searchTerm);
+    params.delete("page");
     router.push(`/products?${params.toString()}`);
     setIsMobileMenuOpen(false);
   };
@@ -36,7 +45,11 @@ export function Navbar() {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
-  const navLinks = [{ href: "/products", label: "Tienda" }];
+  const navLinks = [
+    { href: "/products", label: "Tienda" },
+    { href: "/products?ofertas=1", label: "Ofertas" },
+    { href: "/arma-tu-pc", label: "Armá tu PC" },
+  ];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
@@ -102,6 +115,17 @@ export function Navbar() {
                       </button>
                     </SignInButton>
                   </SignedOut>
+
+                  {/* En pantallas chicas está en el menú. Sin sesión, la página
+                      lleva a iniciarla y después vuelve a favoritos. */}
+                  <Link
+                    href="/profile/favorites"
+                    className="hidden sm:block p-2 hover:bg-secondary rounded-full transition-colors text-muted-foreground hover:text-foreground"
+                    title="Favoritos"
+                    aria-label="Favoritos"
+                  >
+                    <Heart className="w-5 h-5" />
+                  </Link>
 
                   <CartDrawer>
                     <button
@@ -180,6 +204,14 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <Link
+              href="/profile/favorites"
+              className="px-4 py-3 text-sm font-medium rounded-md hover:bg-secondary hover:text-primary transition-colors flex items-center gap-2"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              <Heart className="w-4 h-4" />
+              Favoritos
+            </Link>
             {isMounted && (
               <SignedIn>
                 <Link

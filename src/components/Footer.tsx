@@ -1,14 +1,6 @@
 import Link from "next/link";
 import { ControllerLogo } from "@/components/icons/Controller";
-import {
-  Github,
-  Twitter,
-  Instagram,
-  Youtube,
-  Mail,
-  MapPin,
-  Phone,
-} from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { FooterCopyright } from "./FooterCopyright";
 
 export function Footer() {
@@ -31,36 +23,6 @@ export function Footer() {
               potentes para entusiastas del gaming y profesionales de la
               productividad.
             </p>
-            <div className="flex items-center gap-4">
-              <Link
-                href="#"
-                aria-label="GitHub"
-                className="p-2 bg-muted hover:bg-principal/10 hover:text-principal rounded-full transition-all group"
-              >
-                <Github className="w-4 h-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="#"
-                aria-label="Twitter"
-                className="p-2 bg-muted hover:bg-principal/10 hover:text-principal rounded-full transition-all group"
-              >
-                <Twitter className="w-4 h-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="#"
-                aria-label="Instagram"
-                className="p-2 bg-muted hover:bg-principal/10 hover:text-principal rounded-full transition-all group"
-              >
-                <Instagram className="w-4 h-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="#"
-                aria-label="Youtube"
-                className="p-2 bg-muted hover:bg-principal/10 hover:text-principal rounded-full transition-all group"
-              >
-                <Youtube className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
           </div>
 
           {/* Shop Categories */}
@@ -72,7 +34,7 @@ export function Footer() {
             <ul className="space-y-4">
               <li>
                 <Link
-                  href="/products?category=processors"
+                  href="/products?category=Procesadores"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
                   Procesadores
@@ -80,23 +42,23 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/products?category=graphics"
+                  href="/products?category=Placas%20de%20Video"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
-                  Tarjetas Gráficas
+                  Placas de Video
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/products?category=motherboards"
+                  href="/products?category=Mothers"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
-                  Placas Base
+                  Mothers
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/products?category=storage"
+                  href="/products?category=Almacenamiento"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
                   Almacenamiento
@@ -104,10 +66,10 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/products?category=ram"
+                  href="/products?category=Memorias%20RAM"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
-                  Memoria RAM
+                  Memorias RAM
                 </Link>
               </li>
             </ul>
@@ -122,7 +84,7 @@ export function Footer() {
             <ul className="space-y-4">
               <li>
                 <Link
-                  href="#"
+                  href="/profile/orders"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
                   Estado de mi Pedido
@@ -130,7 +92,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#"
+                  href="/ayuda#garantia"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
                   Garantía y Devoluciones
@@ -138,7 +100,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#"
+                  href="/ayuda#preguntas-frecuentes"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
                   Preguntas Frecuentes
@@ -146,7 +108,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#"
+                  href="/ayuda#terminos"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
                   Términos de Servicio
@@ -154,7 +116,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#"
+                  href="/ayuda#privacidad"
                   className="text-sm text-muted-foreground hover:text-principal transition-colors"
                 >
                   Política de Privacidad
@@ -210,10 +172,7 @@ export function Footer() {
                 MASTERCARD
               </span>
               <span className="text-[10px] font-black tracking-widest border border-border px-2 py-1 rounded">
-                PAYPAL
-              </span>
-              <span className="text-[10px] font-black tracking-widest border border-border px-2 py-1 rounded">
-                BITCOIN
+                MERCADO PAGO
               </span>
             </div>
           </div>
