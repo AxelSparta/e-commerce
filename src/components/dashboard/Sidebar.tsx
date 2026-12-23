@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Package,
   ShoppingBag,
+  Star,
   Tags,
   Users,
   Menu,
@@ -20,6 +21,7 @@ const navItems = [
   { href: "/dashboard/productos", label: "Productos", icon: Package },
   { href: "/dashboard/ordenes", label: "Ordenes", icon: ShoppingBag },
   { href: "/dashboard/categorias", label: "Categorías", icon: Tags },
+  { href: "/dashboard/resenas", label: "Reseñas", icon: Star },
   { href: "/dashboard/usuarios", label: "Usuarios", icon: Users },
 ];
 
