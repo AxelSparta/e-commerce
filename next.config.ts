@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME;
+
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
@@ -13,6 +15,16 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "placehold.co",
       },
+      // Sólo las imágenes de nuestra cuenta, no las de cualquier otra.
+      ...(cloudinaryCloudName
+        ? [
+            {
+              protocol: "https" as const,
+              hostname: "res.cloudinary.com",
+              pathname: `/${cloudinaryCloudName}/**`,
+            },
+          ]
+        : []),
     ],
   },
 };
