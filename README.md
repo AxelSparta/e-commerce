@@ -50,6 +50,9 @@ Todas están documentadas en `.env.example`.
 | `CLERK_WEBHOOK_SECRET` | Firma del webhook de Clerk. |
 | `MERCADOPAGO_ACCESS_TOKEN` | SDK de Mercado Pago (server). El build falla si falta. |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Firma del webhook de Mercado Pago. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email de confirmación de pedido. Opcionales: sin ellas no se manda. |
+| `CLOUDINARY_CLOUD_NAME` | Cuenta de Cloudinary. También define qué imágenes acepta `next/image`: reiniciar o recompilar si cambia. |
+| `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Firma de las subidas de imágenes (server). |
 | `NEXT_PUBLIC_APP_URL` | URL pública sin barra final: `back_urls`, webhook, sitemap, robots y JSON-LD. |
 
 ## Scripts

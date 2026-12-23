@@ -34,6 +34,7 @@ Table products {
   slug varchar [unique]
   description text
   price decimal
+  compare_at_price decimal
   stock int
   is_active boolean
   category_id uuid
@@ -132,3 +133,14 @@ Ref: order_items.variant_id > product_variants.id
 Ref: addresses.user_id > users.id
 Ref: reviews.user_id > users.id
 Ref: reviews.product_id > products.id
+
+Table favorites {
+  id uuid [pk]
+  user_id uuid [ref: > users.id]
+  product_id uuid [ref: > products.id]
+  created_at timestamp
+
+  indexes {
+    (user_id, product_id) [unique]
+  }
+}

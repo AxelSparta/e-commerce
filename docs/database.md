@@ -29,7 +29,8 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 
 ### `Product`
 - Núcleo del catálogo.
-- Campos clave: `slug`, `price`, `stock`, `isActive`.
+- Campos clave: `slug`, `price`, `compareAtPrice`, `stock`, `isActive`.
+- `price` es siempre lo que se cobra. `compareAtPrice` (opcional) es el precio anterior de una oferta: tiene que ser mayor que `price`, y la tienda lo muestra tachado con el porcentaje. `NULL` = sin oferta.
 - Relaciones:
   - N:1 con `Category`
   - 1:N con `ProductImage`
@@ -97,7 +98,8 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 4. Sincronizar `docs/database.dbml`, `docs/ER-database.md` y este archivo.
 
 ## 7. Seed actual
-- Script: `pnpm tsx src/prisma/seed.ts`
+- Catálogo de demostración: `pnpm seed:catalog`. Crea sólo lo que falta y no borra nada. Precios de referencia.
+- Script viejo: `pnpm tsx src/prisma/seed.ts`
 - Crea datos base de catálogo y categorías.
 - Debe ejecutarse con cuidado porque puede limpiar datos dependientes.
 
@@ -115,8 +117,7 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 ## 10. Estado frente al roadmap
 - El modelo soporta catálogo, carrito autenticado, checkout con Mercado Pago, órdenes con snapshot de dirección, direcciones, reseñas y RBAC. Todas esas capas están implementadas, incluido el admin.
 - Cambios de esquema previstos:
-  - Imágenes en Cloudinary: probablemente un `publicId` en `ProductImage`.
-  - Reseñas completas: unicidad `(userId, productId)`.
+  - Ninguno por ahora.
 - `User.role` es la única fuente de verdad del rol. El webhook de Clerk no lo modifica.
 
 ### Migraciones
@@ -127,6 +128,8 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 | `20260429001054_update_address_schema` | `Address`: se quita `country` y se agregan `number`, `apartment` y `additionalInfo`. |
 | `20261122120000_cart_item_unique` | Único `(cartId, productId, variantId)` con `NULLS NOT DISTINCT` en `CartItem`; fusiona los duplicados existentes. |
 | `20261124120000_order_shipping_address` | `Order.shippingAddress` (JSONB), con backfill. |
+| `20261222120000_product_compare_at_price` | `Product.compareAtPrice`, opcional. |
+| `20261222180000_favorites_reviews_builder` | Tabla `Favorite`; `Product.socket` y `memoryType`; `Order.refundedAmount` y `reviewNote`; `OrderItem.productName` y `variantName` (con backfill); `Review.isHidden` y único `(userId, productId)`. |
 
 ## 11. Historial
 - Marzo 2026: modelo base del MVP con usuarios, catálogo, carrito, órdenes, direcciones y reviews.
@@ -137,3 +140,4 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 - 28 de noviembre de 2026: una imagen principal garantizada por producto (Fase 4.9.6).
 - 28 de noviembre de 2026: las variantes se sincronizan por `id` al editar un producto, en vez de recrearse.
 - 21 de diciembre de 2026: el precio vacío de una variante se guarda como `NULL` en vez de `0`.
+- 22 de diciembre de 2026: `Product.compareAtPrice` para mostrar ofertas.

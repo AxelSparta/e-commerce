@@ -9,6 +9,7 @@ Este archivo es la fuente de verdad para cualquier persona, humana o agente, que
 - Auth: Clerk con `auth()` server-side, middleware en `src/proxy.ts`, webhook en `/api/webhooks/clerk`.
 - DB: Prisma 7.4 sobre Neon PostgreSQL, cliente en `src/generated/prisma`, expuesto desde `src/lib/prisma.ts` vía `PrismaNeon`.
 - Pagos: Mercado Pago Checkout Pro con el SDK `mercadopago` (server-side), en sandbox. El cliente redirige a `init_point`.
+- Imágenes: Cloudinary con subida directa firmada (`src/services/image.service.ts`), sin SDK. Variables `CLOUDINARY_*`.
 - Lint/Format: Biome 2.2 (2 espacios, comillas dobles).
 
 ### Comandos
@@ -18,6 +19,9 @@ pnpm dev              # dev server (webpack)
 pnpm dev:turbo        # dev server (turbopack)
 pnpm build            # build producción
 pnpm lint             # biome check
+pnpm typecheck        # tsc
+pnpm test             # vitest
+pnpm seed:catalog     # catálogo de demostración (Neon + Cloudinary)
 pnpm format           # biome format --write
 pnpm prisma generate  # tras editar schema
 pnpm prisma migrate dev --name <msg>  # nueva migración
@@ -57,7 +61,7 @@ src/
 
 ## Base de datos
 - Schema: `src/prisma/schema.prisma`
-- Modelos: `User`, `Category` (jerárquico), `Product`, `ProductImage`, `ProductVariant`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Address`, `Review`
+- Modelos: `User`, `Category` (jerárquico), `Product`, `ProductImage`, `ProductVariant`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Address`, `Review`, `Favorite`
 - Enums: `Role` (USER/ADMIN), `OrderStatus` (PENDING/PAID/SHIPPED/CANCELLED)
 - Migraciones: `src/prisma/migrations/`
 
@@ -88,8 +92,7 @@ src/
 - Next.js 16 Cache Components y PPR activados.
 
 ## Testing
-- No hay suite automatizada configurada.
-- Si agregás unit tests → Vitest. Si agregás E2E → Playwright.
+- Unit tests con Vitest en `tests/` (`pnpm test`). CI en `.github/workflows/ci.yml`. Si agregás E2E → Playwright.
 - Documentar pasos de QA manual en cada entrega.
 
 ## Desarrollo
@@ -108,4 +111,4 @@ src/
 - `docs/historial/` - registros de fases y slices cerrados (versionados, no se editan)
 - `docs/cambios/` - registros locales de cada sesión (en `.gitignore`)
 
-_Última actualización: 28 de noviembre de 2026_
+_Última actualización: 22 de diciembre de 2026_
