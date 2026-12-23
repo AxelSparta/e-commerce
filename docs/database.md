@@ -99,7 +99,7 @@ Estos archivos deben mantenerse sincronizados con `src/prisma/schema.prisma`.
 
 ## 7. Seed actual
 - Catálogo de demostración: `pnpm seed:catalog`. Crea sólo lo que falta y no borra nada. Precios de referencia.
-- Script viejo: `pnpm tsx src/prisma/seed.ts`
+- Script viejo: `pnpm tsx src/prisma/seed.ts`. **Borra órdenes, carritos y productos.**
 - Crea datos base de catálogo y categorías.
 - Debe ejecutarse con cuidado porque puede limpiar datos dependientes.
 

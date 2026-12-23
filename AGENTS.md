@@ -4,7 +4,7 @@ Este archivo es la fuente de verdad para cualquier persona, humana o agente, que
 
 ## Stack y comandos
 - Next.js 16 App Router + React Server Components + React Compiler (`next.config.ts`).
-- Runtime: Node 20 LTS+ con `pnpm` como único gestor.
+- Runtime: Node 22.12+ con `pnpm` como único gestor.
 - Estilos: Tailwind CSS 4 + shadcn/ui + tokens OKLCH en `src/app/globals.css`.
 - Auth: Clerk con `auth()` server-side, middleware en `src/proxy.ts`, webhook en `/api/webhooks/clerk`.
 - DB: Prisma 7.4 sobre Neon PostgreSQL, cliente en `src/generated/prisma`, expuesto desde `src/lib/prisma.ts` vía `PrismaNeon`.
@@ -25,7 +25,7 @@ pnpm seed:catalog     # catálogo de demostración (Neon + Cloudinary)
 pnpm format           # biome format --write
 pnpm prisma generate  # tras editar schema
 pnpm prisma migrate dev --name <msg>  # nueva migración
-pnpm tsx src/prisma/seed.ts  # seed (requiere Neon)
+pnpm tsx src/prisma/seed.ts  # seed viejo: BORRA órdenes, carritos y productos
 ```
 
 ## Arquitectura y flujo de datos
