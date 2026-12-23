@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/Pagination";
 import { Badge } from "@/components/ui/badge";
 import { Mail, ShoppingBag, MapPin, MessageSquare } from "lucide-react";
 
@@ -28,15 +27,6 @@ export function UsersTable({
   page,
   totalPages,
 }: UsersTableProps) {
-  const router = useRouter();
-
-  function handlePageChange(p: number) {
-    const sp = new URLSearchParams();
-    if (p > 1) sp.set("page", String(p));
-    const qs = sp.toString();
-    router.push(`/dashboard/usuarios${qs ? `?${qs}` : ""}`);
-  }
-
   return (
     <>
       <p className="text-sm text-muted-foreground">{total} usuarios</p>
@@ -122,23 +112,7 @@ export function UsersTable({
         </table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-            (pageNum) => (
-              <Button
-                key={pageNum}
-                variant={pageNum === page ? "default" : "outline"}
-                size="sm"
-                onClick={() => handlePageChange(pageNum)}
-                className="min-w-9"
-              >
-                {pageNum}
-              </Button>
-            ),
-          )}
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} />
     </>
   );
 }

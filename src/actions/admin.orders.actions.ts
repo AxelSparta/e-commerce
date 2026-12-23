@@ -37,3 +37,18 @@ export async function updateOrderStatusAction(
     return { success: false, error: toActionError(error) };
   }
 }
+
+export async function markOrderReviewedAction(orderId: string) {
+  try {
+    await requireAdmin();
+    await orderService.markReviewed(orderId);
+    revalidatePath("/dashboard/ordenes");
+    return { success: true };
+  } catch (error) {
+    console.error("Error al marcar la orden como revisada:", error);
+    return {
+      success: false,
+      error: toActionError(error, "No se pudo actualizar la orden"),
+    };
+  }
+}

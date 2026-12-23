@@ -22,6 +22,8 @@ export interface OrderMetrics {
 
 export interface OrderFindAllFilters {
   status?: OrderStatus;
+  /** Número de pedido (inicio del id), nombre o email del cliente. */
+  search?: string;
   page?: number;
   pageSize?: number;
 }
@@ -32,6 +34,7 @@ export interface PaginatedOrders {
     status: OrderStatus;
     totalAmount: Prisma.Decimal;
     paymentId: string | null;
+    reviewNote: string | null;
     shippingAddress: Prisma.JsonValue;
     createdAt: Date;
     user: { name: string | null; email: string } | null;
@@ -57,6 +60,8 @@ export interface CreateOrderInput {
     variantId?: string;
     quantity: number;
     unitPrice: Prisma.Decimal | number;
+    productName: string;
+    variantName?: string;
   }[];
 }
 
@@ -86,6 +91,8 @@ export class OrderRepository {
       variantId: item.variantId,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
+      productName: item.productName,
+      variantName: item.variantName,
     }));
 
     return prisma.$transaction(async (tx) => {
@@ -231,10 +238,19 @@ export class OrderRepository {
   }
 
   async findAll(filters: OrderFindAllFilters = {}): Promise<PaginatedOrders> {
-    const { status, page = 1, pageSize = 10 } = filters;
+    const { status, search, page = 1, pageSize = 10 } = filters;
     const skip = (page - 1) * pageSize;
 
-    const where = status ? { status } : {};
+    const where: Prisma.OrderWhereInput = {
+      ...(status && { status }),
+      ...(search && {
+        OR: [
+          { id: { startsWith: search.replace(/^#/, "").toLowerCase() } },
+          { user: { name: { contains: search, mode: "insensitive" } } },
+          { user: { email: { contains: search, mode: "insensitive" } } },
+        ],
+      }),
+    };
 
     const [orders, total] = await Promise.all([
       prisma.order.findMany({
@@ -258,6 +274,39 @@ export class OrderRepository {
       page,
       totalPages: Math.ceil(total / pageSize),
     };
+  }
+
+  /** Si el usuario tiene una orden pagada o enviada con ese producto. */
+  async hasPurchased(userId: string, productId: string) {
+    const count = await prisma.orderItem.count({
+      where: {
+        productId,
+        order: { userId, status: { in: ["PAID", "SHIPPED"] } },
+      },
+    });
+    return count > 0;
+  }
+
+  /**
+   * Registra lo devuelto y deja el aviso para el admin. Sólo si el monto
+   * cambió: un reintento del webhook no reabre un aviso ya revisado.
+   */
+  async registerRefund(id: string, refundedAmount: number, note: string) {
+    const { count } = await prisma.order.updateMany({
+      where: {
+        id,
+        OR: [
+          { refundedAmount: null },
+          { refundedAmount: { not: refundedAmount } },
+        ],
+      },
+      data: { refundedAmount, reviewNote: note },
+    });
+    return count > 0;
+  }
+
+  async setReviewNote(id: string, reviewNote: string | null) {
+    await prisma.order.updateMany({ where: { id }, data: { reviewNote } });
   }
 
   async getMetrics(): Promise<OrderMetrics> {

@@ -7,6 +7,7 @@ import { ShoppingBag, Calendar } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { getOrderItemName, ORDER_STATUS_LABELS } from "@/lib/order-display";
 
 export default async function OrdersPage() {
   const { userId: clerkId } = await auth();
@@ -86,7 +87,7 @@ export default async function OrdersPage() {
                             : ""
                         }`}
                       >
-                        {order.status === "PAID" ? "PAGADO" : order.status}
+                        {ORDER_STATUS_LABELS[order.status]}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -112,7 +113,7 @@ export default async function OrdersPage() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <h4 className="text-sm font-bold truncate">
-                              {item.product?.name}
+                              {getOrderItemName(item)}
                             </h4>
                             <p className="text-xs text-muted-foreground">
                               Cantidad: {item.quantity} • Precio unitario: $

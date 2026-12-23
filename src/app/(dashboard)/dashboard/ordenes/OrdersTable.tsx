@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/Pagination";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -13,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ORDER_STATUS_LABELS } from "@/lib/order-display";
 import { formatPrice } from "@/lib/utils";
 import { updateOrderStatusAction } from "@/actions/admin.orders.actions";
 import { toast } from "sonner";
@@ -23,16 +26,12 @@ interface OrderRow {
   status: OrderStatus;
   totalAmount: number;
   paymentId: string | null;
+  /** Aviso pendiente de revisión manual. */
+  reviewNote: string | null;
   /** Dirección de envío ya formateada; null en órdenes sin copia. */
   shipping: string | null;
   createdAt: Date;
   user: { name: string | null; email: string } | null;
-  items: Array<{
-    id: string;
-    quantity: number;
-    unitPrice: number;
-    product: { name: string } | null;
-  }>;
 }
 
 interface OrdersTableProps {
@@ -41,14 +40,8 @@ interface OrdersTableProps {
   page: number;
   totalPages: number;
   currentStatus?: string;
+  search?: string;
 }
-
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING: "Pendiente",
-  PAID: "Pagada",
-  SHIPPED: "Enviada",
-  CANCELLED: "Cancelada",
-};
 
 const STATUS_VARIANTS: Record<
   OrderStatus,
@@ -87,6 +80,7 @@ export function OrdersTable({
   page,
   totalPages,
   currentStatus,
+  search,
 }: OrdersTableProps) {
   const router = useRouter();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -94,24 +88,12 @@ export function OrdersTable({
   // devolución del dinero se hace a mano desde Mercado Pago.
   const [paidToCancel, setPaidToCancel] = useState<OrderRow | null>(null);
 
-  function navigate(params: Record<string, string | undefined>) {
-    const sp = new URLSearchParams();
-    const status = "status" in params ? params.status : currentStatus;
-    const pg = "page" in params ? params.page : String(page);
-
-    if (status) sp.set("status", status);
-    if (pg && pg !== "1") sp.set("page", pg);
-
-    const qs = sp.toString();
-    router.push(`/dashboard/ordenes${qs ? `?${qs}` : ""}`);
-  }
-
   function handleFilterChange(value: string) {
-    navigate({ status: value || undefined, page: undefined });
-  }
-
-  function handlePageChange(p: number) {
-    navigate({ page: String(p) });
+    const params = new URLSearchParams();
+    if (value) params.set("status", value);
+    if (search) params.set("q", search);
+    const query = params.toString();
+    router.push(`/dashboard/ordenes${query ? `?${query}` : ""}`);
   }
 
   async function handleUpdateStatus(orderId: string, newStatus: OrderStatus) {
@@ -119,7 +101,7 @@ export function OrdersTable({
     const result = await updateOrderStatusAction(orderId, newStatus);
     if (result.success) {
       toast.success(
-        `Orden ${STATUS_LABELS[newStatus].toLowerCase()} correctamente`,
+        `Orden ${ORDER_STATUS_LABELS[newStatus].toLowerCase()} correctamente`,
       );
       router.refresh();
     } else {
@@ -183,9 +165,20 @@ export function OrdersTable({
                     className="hover:bg-muted/30 transition-colors"
                   >
                     <td className="px-4 py-3">
-                      <span className="font-mono text-xs font-bold">
+                      <Link
+                        href={`/dashboard/ordenes/${order.id}`}
+                        className="font-mono text-xs font-bold text-principal hover:underline"
+                      >
                         #{order.id.slice(0, 8).toUpperCase()}
-                      </span>
+                      </Link>
+                      {order.reviewNote && (
+                        <p
+                          className="flex items-center gap-1 text-xs text-amber-500 mt-1"
+                          title={order.reviewNote}
+                        >
+                          <AlertTriangle className="size-3" /> Revisar
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <div>
@@ -215,7 +208,7 @@ export function OrdersTable({
                         variant={STATUS_VARIANTS[order.status]}
                         className="text-xs rounded-full"
                       >
-                        {STATUS_LABELS[order.status]}
+                        {ORDER_STATUS_LABELS[order.status]}
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -254,23 +247,7 @@ export function OrdersTable({
         </table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-            (pageNum) => (
-              <Button
-                key={pageNum}
-                variant={pageNum === page ? "default" : "outline"}
-                size="sm"
-                onClick={() => handlePageChange(pageNum)}
-                className="min-w-9"
-              >
-                {pageNum}
-              </Button>
-            ),
-          )}
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} />
 
       <Dialog
         open={paidToCancel !== null}

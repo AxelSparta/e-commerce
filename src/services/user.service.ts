@@ -21,8 +21,8 @@ export class UserService {
     return userRepository.findByClerkId(clerkId);
   }
 
-  async getUsers(page = 1, pageSize = 10) {
-    return userRepository.findAll(page, pageSize);
+  async getUsers(page = 1, pageSize = 10, search?: string) {
+    return userRepository.findAll(page, pageSize, search);
   }
 
   async getProfile(clerkId: string) {

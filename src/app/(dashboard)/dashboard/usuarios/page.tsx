@@ -1,18 +1,23 @@
 import { connection } from "next/server";
 import { userService } from "@/services/user.service";
+import { SearchForm } from "@/components/dashboard/SearchForm";
 import { UsersTable } from "./UsersTable";
 
 export default async function UsuariosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   await connection();
 
-  const { page } = await searchParams;
+  const { page, q } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
 
-  const data = await userService.getUsers(currentPage, 10);
+  const data = await userService.getUsers(
+    currentPage,
+    10,
+    q?.trim() || undefined,
+  );
 
   return (
     <div className="space-y-6">
@@ -22,6 +27,12 @@ export default async function UsuariosPage({
           Listado de usuarios registrados
         </p>
       </div>
+
+      <SearchForm
+        action="/dashboard/usuarios"
+        placeholder="Buscar por nombre o email"
+        defaultValue={q}
+      />
 
       <UsersTable
         users={data.users}

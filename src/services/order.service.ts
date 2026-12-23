@@ -3,7 +3,9 @@ import { cartRepository } from "@/repositories/cart.repository";
 import { userRepository } from "@/repositories/user.repository";
 import { addressRepository } from "@/repositories/address.repository";
 import type { OrderStatus } from "@/generated/prisma/client";
+import { getOrderItemName } from "@/lib/order-display";
 import { toShippingAddress } from "@/lib/shipping-address";
+import { emailService } from "@/services/email.service";
 import type { OrderFindAllFilters } from "@/repositories/order.repository";
 
 export const ORDER_CURRENCY = "ARS";
@@ -104,6 +106,8 @@ export class OrderService {
         variantId: item.variantId ?? undefined,
         quantity: item.quantity,
         unitPrice: item.variant?.price ?? item.product.price,
+        productName: item.product.name,
+        variantName: item.variant?.name,
       })),
     });
 
@@ -208,6 +212,10 @@ export class OrderService {
         `Sobreventa en la orden ${orderId} (pago ${payment.paymentId}): ` +
           `stock negativo en ${oversold.join(", ")}. Requiere revisión manual.`,
       );
+      await orderRepository.setReviewNote(
+        orderId,
+        `Sobreventa: no alcanzó el stock de ${oversold.join(", ")}.`,
+      );
     }
 
     if (order.user?.clerkId) {
@@ -215,7 +223,44 @@ export class OrderService {
     }
 
     console.info(`Orden ${orderId} pagada (pago ${payment.paymentId})`);
+
+    if (order.user?.email) {
+      await emailService.sendOrderConfirmation({
+        orderId,
+        to: order.user.email,
+        name: order.user.name,
+        total: Number(order.totalAmount),
+        items: order.items.map((item) => ({
+          name: getOrderItemName(item),
+          quantity: item.quantity,
+          unitPrice: Number(item.unitPrice),
+        })),
+      });
+    }
     return "confirmed";
+  }
+
+  /** Devolución parcial: la orden sigue igual, pero el admin tiene que verla. */
+  async registerPartialRefund(
+    orderId: string,
+    paymentId: string,
+    refundedAmount: number,
+  ) {
+    const order = await orderRepository.findById(orderId);
+    if (!order || order.paymentId !== paymentId) return false;
+    return orderRepository.registerRefund(
+      orderId,
+      refundedAmount,
+      `Devolución parcial de $${refundedAmount.toLocaleString("es-AR")}.`,
+    );
+  }
+
+  async markReviewed(orderId: string) {
+    await orderRepository.setReviewNote(orderId, null);
+  }
+
+  async getOrderForAdmin(orderId: string) {
+    return orderRepository.findById(orderId);
   }
 
   /**
@@ -236,6 +281,11 @@ export class OrderService {
     if (order.status === "SHIPPED") {
       console.error(
         `Pago ${paymentId} devuelto para la orden ${orderId} ya enviada: requiere revisión manual`,
+      );
+      await orderRepository.registerRefund(
+        orderId,
+        Number(order.totalAmount),
+        "Mercado Pago informó la devolución o el contracargo de una orden ya enviada.",
       );
       return false;
     }
