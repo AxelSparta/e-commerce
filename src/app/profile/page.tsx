@@ -42,7 +42,7 @@ export default async function ProfilePage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center justify-center gap-2 md:shrink-0 md:flex-nowrap">
               <Button
                 asChild
                 variant="outline"

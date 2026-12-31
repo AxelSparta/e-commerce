@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ControllerLogo } from "@/components/icons/Controller";
-import { Mail, MapPin, Phone } from "lucide-react";
 import { FooterCopyright } from "./FooterCopyright";
 
 export function Footer() {
@@ -125,30 +124,33 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Contact Info */}
+          {/* About the project */}
           <div>
             <h3 className="text-xs font-black uppercase tracking-widest text-foreground mb-6 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-principal" />
-              Contacto
+              El proyecto
             </h3>
             <ul className="space-y-4">
-              <li className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-principal mt-0.5" />
-                <span className="text-sm text-muted-foreground">
-                  Tech Plaza 101, Silicio Valley, CA 94043
-                </span>
+              <li className="text-sm text-muted-foreground leading-relaxed">
+                Demo de portfolio. No vendemos ni enviamos productos.
               </li>
-              <li className="flex items-center gap-3">
-                <Phone className="w-5 h-5 text-principal" />
-                <span className="text-sm text-muted-foreground">
-                  +34 900 123 456
-                </span>
+              <li>
+                <Link
+                  href="/ayuda#demo"
+                  className="text-sm text-muted-foreground hover:text-principal transition-colors"
+                >
+                  Cómo probar la demo
+                </Link>
               </li>
-              <li className="flex items-center gap-3">
-                <Mail className="w-5 h-5 text-principal" />
-                <span className="text-sm text-muted-foreground">
-                  contacto@axlforge.com
-                </span>
+              <li>
+                <a
+                  href="https://github.com/AxelSparta"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm text-muted-foreground hover:text-principal transition-colors"
+                >
+                  GitHub del autor
+                </a>
               </li>
             </ul>
           </div>

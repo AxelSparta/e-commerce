@@ -165,7 +165,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   <div>
                     <p className="text-sm font-semibold">Actualizado</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(product.updatedAt).toLocaleDateString("es-ES")}
+                      {new Date(product.updatedAt).toLocaleDateString("es-AR")}
                     </p>
                   </div>
                 </div>
@@ -230,7 +230,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {new Date(review.createdAt).toLocaleDateString(
-                              "es-ES",
+                              "es-AR",
                             )}
                           </p>
                         </div>

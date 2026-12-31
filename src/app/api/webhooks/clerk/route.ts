@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { getClerkName } from "@/lib/clerk-name";
 import { userService } from "@/services/user.service";
 import { Webhook } from "svix";
 
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
       // El rol no se lee de Clerk: vive sólo en la DB (ver userService.syncUser).
       const { email_addresses, first_name, last_name } = evt.data;
       const email = email_addresses[0]?.email_address;
-      const name = `${first_name} ${last_name}`.trim();
+      const name = getClerkName(first_name, last_name);
 
       if (id && email) {
         await userService.syncUser(id, email, name);

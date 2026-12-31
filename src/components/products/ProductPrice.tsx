@@ -1,5 +1,5 @@
 import { getDiscountPercent } from "@/lib/discount";
-import { cn } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 
 interface ProductPriceProps {
   price: number;
@@ -26,7 +26,7 @@ export function ProductPrice({
         >
           <span className="sr-only">Precio anterior:</span>
           <s className="text-muted-foreground">
-            ${compareAtPrice?.toLocaleString("es-ES")}
+            {formatPrice(compareAtPrice ?? 0)}
           </s>
           {discount > 0 && (
             <span className="font-bold text-green-600">-{discount}%</span>
@@ -42,7 +42,7 @@ export function ProductPrice({
             : "text-xl font-black",
         )}
       >
-        ${price.toLocaleString("es-ES")}
+        {formatPrice(price)}
       </span>
     </div>
   );

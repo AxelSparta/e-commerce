@@ -7,6 +7,17 @@ export const metadata: Metadata = {
 
 const SECTIONS = [
   {
+    id: "demo",
+    title: "Cómo probar la demo",
+    items: [
+      "AXL Forge es un proyecto de portfolio: no se cobra dinero real ni se envían productos. Los precios y el stock son de referencia.",
+      "Podés recorrer el catálogo y Armá tu PC sin cuenta. Para comprar, guardar favoritos u opinar hay que registrarse.",
+      "Para probar el pago, abrí la tienda en una ventana de incógnito y entrá a Mercado Pago con el comprador de prueba. Pedile el usuario y la contraseña al autor del proyecto.",
+      "No uses tu cuenta ni tus tarjetas reales. Los datos de la tarjeta de prueba aparecen en el último paso de la compra.",
+      "Usá una dirección inventada al finalizar la compra.",
+    ],
+  },
+  {
     id: "preguntas-frecuentes",
     title: "Preguntas frecuentes",
     items: [
@@ -20,8 +31,8 @@ const SECTIONS = [
     id: "garantia",
     title: "Garantía y devoluciones",
     items: [
-      "Para pedir un cambio o una devolución, escribinos con el número de pedido.",
-      "Las devoluciones de dinero se hacen por Mercado Pago, al mismo medio con el que pagaste.",
+      "Como es una demo, no hay productos que cambiar ni dinero que devolver.",
+      "En una tienda real, el dinero volvería por Mercado Pago al mismo medio con el que pagaste.",
     ],
   },
   {
@@ -29,14 +40,14 @@ const SECTIONS = [
     title: "Términos de servicio",
     items: [
       "Los precios están en pesos argentinos y pueden cambiar sin aviso. Vale el precio del momento de la compra.",
-      "Si un producto se queda sin stock después de tu pago, te contactamos para ofrecerte un cambio o la devolución.",
+      "Si un producto se queda sin stock después de tu pago, el pedido queda marcado para que el administrador lo revise.",
     ],
   },
   {
     id: "privacidad",
     title: "Política de privacidad",
     items: [
-      "Guardamos tu nombre, email, direcciones y pedidos para poder venderte y enviarte los productos.",
+      "Guardamos tu nombre, email, direcciones y pedidos para que la demo funcione.",
       "El inicio de sesión lo gestiona Clerk y los pagos, Mercado Pago. No guardamos los datos de tu tarjeta.",
     ],
   },

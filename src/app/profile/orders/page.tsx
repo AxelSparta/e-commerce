@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getOrderItemName, ORDER_STATUS_LABELS } from "@/lib/order-display";
+import { formatPrice } from "@/lib/utils";
 
 export default async function OrdersPage() {
   const { userId: clerkId } = await auth();
@@ -59,7 +60,7 @@ export default async function OrdersPage() {
                           <div className="flex items-center gap-1.5 text-sm font-medium">
                             <Calendar className="w-3.5 h-3.5" />
                             {new Date(order.createdAt).toLocaleDateString(
-                              "es-ES",
+                              "es-AR",
                               {
                                 day: "2-digit",
                                 month: "long",
@@ -73,7 +74,7 @@ export default async function OrdersPage() {
                             Total
                           </p>
                           <p className="text-sm font-black text-principal">
-                            ${Number(order.totalAmount).toLocaleString("es-ES")}
+                            {formatPrice(Number(order.totalAmount))}
                           </p>
                         </div>
                       </div>
@@ -116,16 +117,15 @@ export default async function OrdersPage() {
                               {getOrderItemName(item)}
                             </h4>
                             <p className="text-xs text-muted-foreground">
-                              Cantidad: {item.quantity} • Precio unitario: $
-                              {Number(item.unitPrice).toLocaleString("es-ES")}
+                              Cantidad: {item.quantity} • Precio unitario:{" "}
+                              {formatPrice(Number(item.unitPrice))}
                             </p>
                           </div>
                           <div className="text-right">
                             <p className="text-sm font-black">
-                              $
-                              {(
-                                Number(item.unitPrice) * item.quantity
-                              ).toLocaleString("es-ES")}
+                              {formatPrice(
+                                Number(item.unitPrice) * item.quantity,
+                              )}
                             </p>
                           </div>
                         </div>

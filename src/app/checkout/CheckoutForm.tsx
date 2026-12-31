@@ -8,6 +8,7 @@ import type { Address } from "@/generated/prisma/client";
 import { AddressDialog } from "@/components/profile/AddressDialog";
 import { MapPin, CheckCircle2, ShoppingBag, Plus } from "lucide-react";
 import { getUnitPrice } from "@/lib/item-price";
+import { formatPrice } from "@/lib/utils";
 import { PaymentForm } from "./PaymentForm";
 import Image from "next/image";
 
@@ -193,10 +194,7 @@ export function CheckoutForm({ cart, initialAddresses }: CheckoutFormProps) {
                       {item.variant && ` (${item.variant.name})`}
                     </h4>
                     <p className="text-sm font-black text-principal mt-1">
-                      $
-                      {(getUnitPrice(item) * item.quantity).toLocaleString(
-                        "es-ES",
-                      )}
+                      {formatPrice(getUnitPrice(item) * item.quantity)}
                     </p>
                   </div>
                 </div>
@@ -207,7 +205,7 @@ export function CheckoutForm({ cart, initialAddresses }: CheckoutFormProps) {
               <div className="flex justify-between text-lg font-black pt-2">
                 <span>Total</span>
                 <span className="text-principal">
-                  ${totalPrice.toLocaleString("es-ES")}
+                  {formatPrice(totalPrice)}
                 </span>
               </div>
             </div>

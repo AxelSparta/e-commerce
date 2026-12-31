@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DemoBanner } from "@/components/DemoBanner";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -46,6 +47,7 @@ export default function RootLayout({
               disableTransitionOnChange
             >
               <CartProvider>
+                <DemoBanner />
                 <Suspense
                   fallback={<div className="h-16 border-b border-border/40" />}
                 >

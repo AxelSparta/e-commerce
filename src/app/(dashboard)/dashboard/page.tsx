@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { adminService } from "@/services/admin.service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ORDER_STATUS_LABELS } from "@/lib/order-display";
 import { formatPrice } from "@/lib/utils";
 
 export default async function DashboardPage() {
@@ -48,7 +49,7 @@ export default async function DashboardPage() {
             <div className="flex flex-wrap gap-1 mt-1">
               {metrics.ordersByStatus.map((s) => (
                 <Badge key={s.status} variant="secondary" className="text-xs">
-                  {s.status}: {s.count}
+                  {ORDER_STATUS_LABELS[s.status]}: {s.count}
                 </Badge>
               ))}
             </div>
@@ -130,13 +131,7 @@ export default async function DashboardPage() {
                               : "destructive"
                       }
                     >
-                      {order.status === "PAID"
-                        ? "Pagada"
-                        : order.status === "PENDING"
-                          ? "Pendiente"
-                          : order.status === "SHIPPED"
-                            ? "Enviada"
-                            : "Cancelada"}
+                      {ORDER_STATUS_LABELS[order.status]}
                     </Badge>
                   </div>
                 </div>

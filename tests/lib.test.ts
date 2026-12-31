@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { getClerkName } from "@/lib/clerk-name";
 import { getDiscountPercent } from "@/lib/discount";
 import { getUnitPrice } from "@/lib/item-price";
 import { isCompatible, type PcPart } from "@/lib/pc-builder";
+import { formatPrice } from "@/lib/utils";
 import { productSchema } from "@/lib/validations/product";
 import { renderOrderEmail } from "@/services/email.service";
 import { getOwnPublicId } from "@/services/image.service";
@@ -34,7 +36,22 @@ describe("compatibilidad de Armá tu PC", () => {
   });
 });
 
+describe("nombre de Clerk", () => {
+  it("omite las partes que faltan", () => {
+    expect(getClerkName("Ana", "Paz")).toBe("Ana Paz");
+    expect(getClerkName("Ana", null)).toBe("Ana");
+    expect(getClerkName(null, "Paz")).toBe("Paz");
+    expect(getClerkName(null, null)).toBeUndefined();
+  });
+});
+
 describe("precios", () => {
+  it("separa los miles y muestra centavos sólo si los hay", () => {
+    expect(formatPrice(8500)).toBe("$8.500");
+    expect(formatPrice(1234567)).toBe("$1.234.567");
+    expect(formatPrice(99.5)).toBe("$99,50");
+  });
+
   it("calcula el descuento sin anunciar de más", () => {
     expect(getDiscountPercent(280000, 350000)).toBe(20);
     expect(getDiscountPercent(90, 100)).toBe(10);
