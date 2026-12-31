@@ -51,6 +51,7 @@ Relaciones:
 - `slug` (unique)
 - `description`
 - `price`
+- `compareAtPrice` (opcional)
 - `stock`
 - `isActive`
 - `categoryId` (FK)
@@ -163,3 +164,8 @@ Relación:
 Relaciones:
 - N -> 1 `User`
 - N -> 1 `Product`
+
+### Favorite
+- `id` (PK)
+- `userId` (FK), `productId` (FK), únicos en conjunto
+- `createdAt`

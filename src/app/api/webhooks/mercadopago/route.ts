@@ -126,6 +126,15 @@ export async function POST(req: Request) {
           if (result === "confirmed") {
             revalidateTag(CACHE_TAGS.PRODUCTS, { expire: 0 });
           }
+          // Con una devolución parcial, MP deja el pago en "approved".
+          const refunded = data.transaction_amount_refunded ?? 0;
+          if (refunded > 0) {
+            await orderService.registerPartialRefund(
+              orderId,
+              paymentId,
+              refunded,
+            );
+          }
           break;
         }
         case "refunded":

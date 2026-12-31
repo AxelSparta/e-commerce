@@ -1,19 +1,20 @@
 import { connection } from "next/server";
 import { productService } from "@/services/product.service";
 import { categoryService } from "@/services/category.service";
+import { SearchForm } from "@/components/dashboard/SearchForm";
 import { ProductTable } from "@/components/products/ProductTable";
 
 export default async function ProductosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   await connection();
 
-  const { page } = await searchParams;
+  const { page, q } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
   const [data, categories] = await Promise.all([
-    productService.getProductsAdmin(currentPage, 10),
+    productService.getProductsAdmin(currentPage, 10, q?.trim() || undefined),
     categoryService.getCategories(),
   ]);
 
@@ -27,6 +28,12 @@ export default async function ProductosPage({
           </p>
         </div>
       </div>
+
+      <SearchForm
+        action="/dashboard/productos"
+        placeholder="Buscar por nombre"
+        defaultValue={q}
+      />
 
       <ProductTable
         products={data.products}

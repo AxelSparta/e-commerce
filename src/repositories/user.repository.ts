@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { Role } from "@/generated/prisma/client";
+import type { Prisma, Role } from "@/generated/prisma/client";
 
 export interface PaginatedUsers {
   users: Array<{
@@ -17,11 +17,24 @@ export interface PaginatedUsers {
 }
 
 export class UserRepository {
-  async findAll(page = 1, pageSize = 10): Promise<PaginatedUsers> {
+  async findAll(
+    page = 1,
+    pageSize = 10,
+    search?: string,
+  ): Promise<PaginatedUsers> {
     const skip = (page - 1) * pageSize;
+    const where: Prisma.UserWhereInput = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { email: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : {};
 
     const [users, total] = await Promise.all([
       prisma.user.findMany({
+        where,
         skip,
         take: pageSize,
         orderBy: { createdAt: "desc" },
@@ -29,7 +42,7 @@ export class UserRepository {
           _count: { select: { orders: true, addresses: true, reviews: true } },
         },
       }),
-      prisma.user.count(),
+      prisma.user.count({ where }),
     ]);
 
     return { users, total, page, totalPages: Math.ceil(total / pageSize) };

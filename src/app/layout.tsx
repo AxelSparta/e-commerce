@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DemoBanner } from "@/components/DemoBanner";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -36,25 +37,33 @@ export default function RootLayout({
       <body
         className={`${jetBrainsMono.className} ${inter.variable} antialiased flex flex-col min-h-screen`}
       >
-        <ClerkProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <CartProvider>
-              <Suspense
-                fallback={<div className="h-16 border-b border-border/40" />}
-              >
-                <Navbar />
-              </Suspense>
-              <main className="flex-1">{children}</main>
-              <Footer />
-              <Toaster />
-            </CartProvider>
-          </ThemeProvider>
-        </ClerkProvider>
+        {/* ClerkProvider lee la ruta: en las dinámicas no se conoce al compilar. */}
+        <Suspense fallback={null}>
+          <ClerkProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+            >
+              <CartProvider>
+                <DemoBanner />
+                <Suspense
+                  fallback={<div className="h-16 border-b border-border/40" />}
+                >
+                  <Navbar />
+                </Suspense>
+                <main className="flex-1">
+                  <Suspense fallback={<div className="min-h-screen" />}>
+                    {children}
+                  </Suspense>
+                </main>
+                <Footer />
+                <Toaster />
+              </CartProvider>
+            </ThemeProvider>
+          </ClerkProvider>
+        </Suspense>
       </body>
     </html>
   );

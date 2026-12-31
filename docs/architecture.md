@@ -70,9 +70,21 @@ UI cliente → Server Action → Service → Repository → Prisma → `revalida
 ### Admin (`/dashboard`)
 - Overview con métricas (órdenes, revenue, productos activos, usuarios).
 - CRUD de productos con imágenes y variantes, y activar o desactivar.
+- Las imágenes se suben del navegador directo a Cloudinary: `createImageUploadSignatureAction` (con `requireAdmin()`) firma la subida en `imageService` y `src/lib/upload-image.ts` manda el archivo. En `ProductImage.imageUrl` se guarda la URL. `next.config.ts` sólo acepta imágenes de `placehold.co` y de la cuenta `CLOUDINARY_CLOUD_NAME`.
 - Órdenes paginadas con filtro por estado y transiciones (`PENDING` → `CANCELLED`, `PAID` → `SHIPPED`/`CANCELLED`).
 - CRUD de categorías jerárquicas, que rechaza ciclos.
 - Listado de usuarios, sin edición.
+- Moderación de reseñas en `/dashboard/resenas`.
+- `Order.reviewNote` avisa lo que hay que revisar a mano: sobreventa, devolución parcial o contracargo de una orden enviada.
+
+### Reseñas y favoritos
+- Reseñar exige una orden `PAID` o `SHIPPED` con el producto. El detalle es estático: el estado de cada usuario (favorito, reseña propia) se pide desde el cliente.
+
+### Armá tu PC (`/arma-tu-pc`)
+- Pasos y reglas en `src/lib/pc-builder.ts`. Usa `Product.socket` y `Product.memoryType`; si falta el dato, no descarta la pieza.
+
+### Emails
+- `emailService` usa la API de Resend al confirmar un pago. Nunca lanza, para no provocar reintentos del webhook.
 
 ## 6. Autenticación y RBAC
 - `auth()` de Clerk es la fuente de identidad en páginas, acciones y servicios.
@@ -101,17 +113,16 @@ UI cliente → Server Action → Service → Repository → Prisma → `revalida
 - Mantener las features como slices verticales chicos.
 
 ## 10. Riesgos y deuda visible
-- **Sin tests ni CI.** Además, `src/lib/mercadopago.ts` lanza un error al importarse si falta `MERCADOPAGO_ACCESS_TOKEN`, así que un build de CI necesita secretos.
-- **Imágenes:** sólo se aceptan URLs de `placehold.co` (`images.remotePatterns`). Cloudinary está elegido como proveedor y va en un slice propio.
+- **Tests sólo de servicios y utilidades.** No hay E2E. El CI no compila: `src/lib/mercadopago.ts` lanza un error al importarse si falta `MERCADOPAGO_ACCESS_TOKEN`, así que un build de CI necesita secretos.
+- **Imágenes huérfanas:** cerrar el formulario sin guardar deja en Cloudinary lo ya subido. Al guardar sí se borran las imágenes quitadas.
 - **Stock sin reserva:** dos compras simultáneas del último ítem pueden terminar en sobreventa; queda registrada para revisión manual.
 - **`proxy.ts`** consulta la DB en cada request a `/dashboard`.
 
 ## 11. Prioridad recomendada
-1. Cerrar la Fase 4.9: Cloudinary.
-2. Vitest para `order.service` y CI con `pnpm lint` y `pnpm build`.
-3. Fase 5: PC Builder, reseñas completas, email transaccional y detalle de orden en el admin.
+1. Probar el envío real de emails y el QA con sesión iniciada.
+2. Playwright para el flujo de compra y rate limiting.
 
 El orden y el estado actualizados están en `docs/roadmap.md`.
 
 ---
-_Última actualización: 21 de diciembre de 2026_
+_Última actualización: 22 de diciembre de 2026_

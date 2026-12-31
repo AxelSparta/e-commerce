@@ -2,18 +2,28 @@ import {
   productRepository,
   type CreateProductInput,
   type ProductFilters,
+  type ProductSort,
   type UpdateProductInput,
 } from "@/repositories/product.repository";
 import { cacheLife, cacheTag } from "next/cache";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { BusinessError } from "@/lib/errors";
+import {
+  PC_BUILDER_STEPS,
+  type PcBuilderSlug,
+  type PcPart,
+} from "@/lib/pc-builder";
+import { imageService } from "@/services/image.service";
 
-function serializeProduct(
-  product: Awaited<ReturnType<typeof productRepository.findAll>>[number],
+export function serializeProduct(
+  product: Awaited<ReturnType<typeof productRepository.findAll>>[0][number],
 ) {
   return {
     ...product,
     price: Number(product.price),
+    compareAtPrice: product.compareAtPrice
+      ? Number(product.compareAtPrice)
+      : null,
     variants: product.variants.map((v) => ({
       ...v,
       price: v.price ? Number(v.price) : null,
@@ -35,13 +45,58 @@ function normalizeImages<T extends { isMain?: boolean }>(images?: T[]) {
   return images.map((img, i) => ({ ...img, isMain: i === mainIndex }));
 }
 
+/** El formulario también lo valida, pero las acciones reciben datos directos. */
+function assertCompareAtPrice(price?: number, compareAtPrice?: number | null) {
+  if (compareAtPrice == null || price === undefined) return;
+  if (!(compareAtPrice > price)) {
+    throw new BusinessError(
+      "El precio anterior tiene que ser mayor que el precio actual",
+    );
+  }
+}
+
 export const productService = {
-  async getProducts(filters: ProductFilters = {}) {
+  async getProducts(
+    filters: ProductFilters = {},
+    options: { page?: number; pageSize?: number; sort?: ProductSort } = {},
+  ) {
     "use cache";
     cacheLife("minutes");
     cacheTag(CACHE_TAGS.PRODUCTS, CACHE_TAGS.CATEGORIES);
-    const products = await productRepository.findAll(filters);
-    return products.map(serializeProduct);
+    const [products, total] = await productRepository.findAll(filters, options);
+    return {
+      products: products.map(serializeProduct),
+      total,
+      totalPages: Math.ceil(total / (options.pageSize ?? 24)),
+    };
+  },
+
+  async getProductSlugs() {
+    "use cache";
+    cacheLife("hours");
+    cacheTag(CACHE_TAGS.PRODUCTS);
+    return productRepository.findSlugs();
+  },
+
+  /** Componentes de "Armá tu PC" agrupados por slug de categoría. */
+  async getPcParts() {
+    "use cache";
+    cacheLife("minutes");
+    cacheTag(CACHE_TAGS.PRODUCTS, CACHE_TAGS.CATEGORIES);
+    const parts = await productRepository.findParts(
+      PC_BUILDER_STEPS.map((step) => step.slug),
+    );
+    const bySlug: Partial<Record<PcBuilderSlug, PcPart[]>> = {};
+    for (const { category, images, price, ...part } of parts) {
+      const slug = category?.slug as PcBuilderSlug;
+      bySlug[slug] ??= [];
+      bySlug[slug].push({
+        ...part,
+        price: Number(price),
+        imageUrl: images[0]?.imageUrl ?? null,
+      });
+    }
+    return bySlug;
   },
 
   async getProductBySlug(slug: string) {
@@ -70,6 +125,7 @@ export const productService = {
   },
 
   async createProduct(data: CreateProductInput) {
+    assertCompareAtPrice(data.price, data.compareAtPrice);
     const product = await productRepository.create({
       ...data,
       // El formulario manda "" para "Sin categoría": no es un id válido.
@@ -80,6 +136,10 @@ export const productService = {
   },
 
   async updateProduct(id: string, data: UpdateProductInput) {
+    assertCompareAtPrice(data.price, data.compareAtPrice);
+    const previousUrls = data.images
+      ? await productRepository.findImageUrls(id)
+      : [];
     const product = await productRepository.update(id, {
       ...data,
       // "" (Sin categoría) desvincula; `undefined` deja la categoría como está.
@@ -88,6 +148,12 @@ export const productService = {
       }),
       images: normalizeImages(data.images),
     });
+    if (previousUrls.length > 0) {
+      const used = await productRepository.findUsedImageUrls(previousUrls);
+      await imageService.deleteImages(
+        previousUrls.filter((url) => !used.has(url)),
+      );
+    }
     return serializeProduct(product);
   },
 
@@ -95,15 +161,17 @@ export const productService = {
     return productRepository.toggleActive(id);
   },
 
-  async getProductsAdmin(page = 1, pageSize = 10) {
+  async getProductsAdmin(page = 1, pageSize = 10, search?: string) {
     const [products, total] = await productRepository.findAllAdmin(
       page,
       pageSize,
+      search,
     );
     return {
       products: products.map((p) => ({
         ...p,
         price: Number(p.price),
+        compareAtPrice: p.compareAtPrice ? Number(p.compareAtPrice) : null,
       })),
       total,
       page,

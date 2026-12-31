@@ -1,20 +1,14 @@
 "use client";
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
-import { useEffect, useState } from "react";
 
-export function ThemeProvider({
-  children,
-  ...props
-}: React.ComponentProps<typeof NextThemesProvider>) {
-  // Prevent hydration mismatch by rendering children only on the client
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  return (
-    <NextThemesProvider {...props}>
-      {/* Render children only after mount to avoid SSR/CSR mismatch */}
-      {mounted ? children : null}
-    </NextThemesProvider>
-  );
+/**
+ * El tema se aplica con un script antes de pintar; `suppressHydrationWarning`
+ * en <html> cubre la diferencia de clase. No hay que esperar al montaje para
+ * dibujar los hijos: así el servidor mandaba todas las páginas vacías.
+ */
+export function ThemeProvider(
+  props: React.ComponentProps<typeof NextThemesProvider>,
+) {
+  return <NextThemesProvider {...props} />;
 }

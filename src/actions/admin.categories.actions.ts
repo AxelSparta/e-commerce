@@ -3,6 +3,8 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin, toActionError } from "@/lib/auth";
 import { CACHE_TAGS } from "@/lib/cache-tags";
+import { parseInput } from "@/lib/parse-input";
+import { categorySchema } from "@/lib/validations/category";
 import { categoryService } from "@/services/category.service";
 import type {
   CreateCategoryInput,
@@ -26,7 +28,9 @@ export async function getCategoriesAction() {
 export async function createCategoryAction(data: CreateCategoryInput) {
   try {
     await requireAdmin();
-    const category = await categoryService.createCategory(data);
+    const category = await categoryService.createCategory(
+      parseInput(categorySchema, data),
+    );
     revalidatePath("/dashboard/categorias");
     updateTag(CACHE_TAGS.CATEGORIES);
     return { success: true, data: category };
@@ -45,7 +49,10 @@ export async function updateCategoryAction(
 ) {
   try {
     await requireAdmin();
-    const category = await categoryService.updateCategory(id, data);
+    const category = await categoryService.updateCategory(
+      id,
+      parseInput(categorySchema.partial(), data),
+    );
     revalidatePath("/dashboard/categorias");
     updateTag(CACHE_TAGS.CATEGORIES);
     return { success: true, data: category };

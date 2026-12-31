@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Pencil, Plus, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/Pagination";
 import { Badge } from "@/components/ui/badge";
+import { getDiscountPercent } from "@/lib/discount";
 import { formatPrice } from "@/lib/utils";
 import {
   getProductForEditAction,
@@ -23,6 +25,7 @@ interface ProductRow {
   name: string;
   slug: string;
   price: number;
+  compareAtPrice: number | null;
   stock: number;
   isActive: boolean;
   createdAt: Date;
@@ -70,8 +73,11 @@ export function ProductTable({
       slug: product.slug,
       description: product.description,
       price: product.price,
+      compareAtPrice: product.compareAtPrice,
       stock: product.stock,
       isActive: product.isActive,
+      socket: product.socket,
+      memoryType: product.memoryType,
       categoryId: product.categoryId,
       images: product.images.map((img) => ({
         imageUrl: img.imageUrl,
@@ -166,6 +172,12 @@ export function ProductTable({
                 </td>
                 <td className="px-4 py-3 text-right font-medium tabular-nums">
                   {formatPrice(product.price)}
+                  {getDiscountPercent(product.price, product.compareAtPrice) !==
+                    null && (
+                    <s className="block text-xs font-normal text-muted-foreground">
+                      {formatPrice(product.compareAtPrice ?? 0)}
+                    </s>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">
                   {product.stock}
@@ -216,28 +228,7 @@ export function ProductTable({
         </table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-4">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-            (pageNum) => (
-              <Button
-                key={pageNum}
-                variant={pageNum === page ? "default" : "outline"}
-                size="sm"
-                onClick={() => {
-                  const params = new URLSearchParams();
-                  if (pageNum > 1) params.set("page", String(pageNum));
-                  const qs = params.toString();
-                  router.push(`/dashboard/productos${qs ? `?${qs}` : ""}`);
-                }}
-                className="min-w-9"
-              >
-                {pageNum}
-              </Button>
-            ),
-          )}
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} />
 
       <ProductFormDialog
         open={formOpen}

@@ -82,6 +82,7 @@ Si MP responde que el pago no existe (404, por ejemplo con el id `123456` de "Si
 3. `orderRepository.transitionStatus` hace en **una transacción** el `updateMany` condicionado a `status = PENDING` (si otro webhook ganó la carrera, `changed: false`), guarda `paymentId` y descuenta el stock.
 4. **Sobreventa:** si otra compra se llevó el stock entre el checkout y el pago, la orden igual queda `PAID` (el dinero ya se cobró), el stock queda negativo y se registra un `console.error` para revisión manual.
 5. Vacía el carrito del usuario.
+6. Manda el email de confirmación con Resend (`emailService`). Si falla, sólo lo registra: el pago ya está guardado y no hay que provocar un reintento de MP.
 
 ## 5. Página de resultado (`/checkout/success`)
 Lee la orden por `external_reference`. `getOrderById` verifica que sea del usuario logueado. Según el estado muestra:
@@ -91,7 +92,7 @@ Lee la orden por `external_reference`. `getOrderById` verifica que sea del usuar
 - `CANCELLED`: orden cancelada.
 - Orden ajena o inexistente: vista genérica.
 
-No promete un email de confirmación, porque todavía no existe.
+No promete un email de confirmación, porque el envío puede fallar o no estar configurado.
 
 ## 6. Cancelaciones y devoluciones
 - **Desde el admin** (`updateOrderStatus`): `PENDING` → `CANCELLED`, `PAID` → `SHIPPED` o `CANCELLED`. Cancelar una orden `PAID` devuelve el stock.
@@ -105,7 +106,7 @@ No promete un email de confirmación, porque todavía no existe.
 | `NEXT_PUBLIC_APP_URL` | `back_urls` y `notification_url`. En desarrollo tiene que ser una URL `https` pública (por ejemplo ngrok) para que MP llegue al webhook. En el panel de Developers de la app del vendedor de prueba también está configurada esa URL con el evento "Pagos"; `MERCADOPAGO_WEBHOOK_SECRET` es la clave secreta de esa configuración. |
 
 ## 8. Pendientes
-- No hay email transaccional (Fase 5).
+- Verificar un dominio en Resend para que el email les llegue a los compradores.
 
 ---
-_Última actualización: 21 de diciembre de 2026_
+_Última actualización: 22 de diciembre de 2026_

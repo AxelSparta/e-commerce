@@ -46,6 +46,9 @@ export async function getCartAction(): Promise<SerializedCartWithItems | null> {
       product: {
         ...item.product,
         price: Number(item.product.price),
+        compareAtPrice: item.product.compareAtPrice
+          ? Number(item.product.compareAtPrice)
+          : null,
       },
       variant: item.variant
         ? {
@@ -65,6 +68,20 @@ export async function addToCartAction(
   return runCartMutation("addToCart", (clerkId) =>
     cartService.addToCart(clerkId, { productId, variantId, quantity }),
   );
+}
+
+/** Agrega las piezas de "Armá tu PC". `errors` lista las que no entraron. */
+export async function addPartsToCartAction(productIds: string[]) {
+  const { userId } = await auth();
+  if (!userId) {
+    return { success: false, error: "Iniciá sesión para usar el carrito" };
+  }
+  if (!Array.isArray(productIds) || productIds.length > 20) {
+    return { success: false, error: "Selección inválida" };
+  }
+  const errors = await cartService.addMany(userId, productIds);
+  revalidatePath("/");
+  return { success: errors.length < productIds.length, errors };
 }
 
 export async function updateCartItemQuantityAction(

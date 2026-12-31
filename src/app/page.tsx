@@ -1,16 +1,41 @@
 import Image from "next/image";
+import Link from "next/link";
 import { BentoGrid, BentoItem } from "@/components/BentoGrid";
 import { Products } from "@/components/Products";
+import { Button } from "@/components/ui/button";
 
 export default async function Home() {
   return (
     <div className="flex flex-col gap-16 pb-20">
-      <section className="container mx-auto px-4 pt-10">
+      <section className="container mx-auto px-4 pt-16">
+        <h1 className="max-w-3xl text-4xl md:text-5xl font-bold tracking-tight text-balance">
+          Componentes y PC gamer, con un armador que filtra lo compatible
+        </h1>
+        <p className="mt-4 max-w-2xl text-muted-foreground leading-relaxed">
+          AXL Forge es una tienda online de demostración, con carrito, pagos de
+          prueba con Mercado Pago y panel de administración. Está hecha con
+          Next.js, Prisma y PostgreSQL.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button
+            asChild
+            size="lg"
+            className="rounded-xl bg-principal text-white hover:bg-principal/90"
+          >
+            <Link href="/arma-tu-pc">Armá tu PC</Link>
+          </Button>
+          <Button asChild size="lg" variant="outline" className="rounded-xl">
+            <Link href="/products">Ver la tienda</Link>
+          </Button>
+        </div>
+      </section>
+
+      <section className="container mx-auto px-4">
         <h2 className="text-3xl font-bold tracking-tight mb-8">Categorías</h2>
         <BentoGrid>
           <BentoItem
-            title="CPUs"
-            href="/products?category=CPUs"
+            title="Procesadores"
+            href="/products?category=Procesadores"
             span="row-span-2 md:col-span-2 md:row-span-2"
             className="bg-blue-500/10 hover:bg-blue-500/20"
           >
@@ -24,8 +49,8 @@ export default async function Home() {
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-blue-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="GPUs"
-            href="/products?category=GPUs"
+            title="Placas de Video"
+            href="/products?category=Placas%20de%20Video"
             span="md:col-span-2"
             className="bg-purple-500/10 hover:bg-purple-500/20"
           >
@@ -39,8 +64,8 @@ export default async function Home() {
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-purple-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="RAM"
-            href="/products?category=RAM"
+            title="Memorias RAM"
+            href="/products?category=Memorias%20RAM"
             span="md:col-span-1"
             className="bg-emerald-500/10 hover:bg-emerald-500/20"
           >
@@ -67,8 +92,8 @@ export default async function Home() {
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--tw-gradient-stops))] from-amber-500/20 via-transparent to-transparent" />
           </BentoItem>
           <BentoItem
-            title="Placas Base"
-            href="/products?category=Placas%20Base"
+            title="Mothers"
+            href="/products?category=Mothers"
             span="sm:col-span-2 md:col-span-2"
             className="bg-rose-500/10 hover:bg-rose-500/20"
           >
@@ -100,10 +125,16 @@ export default async function Home() {
       <section className="container mx-auto px-4">
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-3xl font-bold tracking-tight">
-            Productos Destacados
+            Últimos ingresos
           </h2>
+          <Link
+            href="/products"
+            className="text-sm font-medium text-principal hover:underline"
+          >
+            Ver todos
+          </Link>
         </div>
-        <Products />
+        <Products pageSize={10} />
       </section>
     </div>
   );

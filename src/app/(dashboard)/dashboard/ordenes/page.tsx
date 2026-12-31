@@ -3,17 +3,19 @@ import {
   formatShippingAddress,
   parseShippingAddress,
 } from "@/lib/shipping-address";
+import { SearchForm } from "@/components/dashboard/SearchForm";
 import { orderService } from "@/services/order.service";
 import { OrdersTable } from "./OrdersTable";
 
 export default async function OrdenesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; status?: string }>;
+  searchParams: Promise<{ page?: string; status?: string; q?: string }>;
 }) {
   await connection();
 
-  const { page, status } = await searchParams;
+  const { page, status, q } = await searchParams;
+  const search = q?.trim() || undefined;
   const currentPage = Math.max(1, Number(page) || 1);
   const currentStatus =
     status && ["PENDING", "PAID", "SHIPPED", "CANCELLED"].includes(status)
@@ -27,20 +29,23 @@ export default async function OrdenesPage({
       | "SHIPPED"
       | "CANCELLED"
       | undefined,
+    search,
     page: currentPage,
     pageSize: 10,
   });
 
-  const serializedOrders = data.orders.map(({ shippingAddress, ...o }) => {
-    const address = parseShippingAddress(shippingAddress);
+  // Campo por campo: un Decimal de más rompería el paso al componente cliente.
+  const serializedOrders = data.orders.map((order) => {
+    const address = parseShippingAddress(order.shippingAddress);
     return {
-      ...o,
+      id: order.id,
+      status: order.status,
+      paymentId: order.paymentId,
+      reviewNote: order.reviewNote,
+      createdAt: order.createdAt,
+      user: order.user,
       shipping: address ? formatShippingAddress(address) : null,
-      totalAmount: Number(o.totalAmount),
-      items: o.items.map((i) => ({
-        ...i,
-        unitPrice: Number(i.unitPrice),
-      })),
+      totalAmount: Number(order.totalAmount),
     };
   });
 
@@ -53,12 +58,20 @@ export default async function OrdenesPage({
         </p>
       </div>
 
+      <SearchForm
+        action="/dashboard/ordenes"
+        placeholder="Buscar por número, nombre o email"
+        defaultValue={search}
+        hidden={{ status: currentStatus }}
+      />
+
       <OrdersTable
         orders={serializedOrders}
         total={data.total}
         page={data.page}
         totalPages={data.totalPages}
         currentStatus={currentStatus}
+        search={search}
       />
     </div>
   );

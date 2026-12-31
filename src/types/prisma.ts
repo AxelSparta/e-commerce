@@ -14,9 +14,10 @@ export type ProductWithImages = Prisma.ProductGetPayload<{
 
 export type SerializedProductWithImages = Omit<
   ProductWithImages,
-  "price" | "variants"
+  "price" | "compareAtPrice" | "variants"
 > & {
   price: number;
+  compareAtPrice: number | null;
   variants: (Omit<ProductWithImages["variants"][number], "price"> & {
     price: number | null;
   })[];
@@ -39,8 +40,12 @@ export type CartWithItems = Prisma.CartGetPayload<{
 
 export type SerializedCartWithItems = Omit<CartWithItems, "items"> & {
   items: (Omit<CartWithItems["items"][number], "product" | "variant"> & {
-    product: Omit<CartWithItems["items"][number]["product"], "price"> & {
+    product: Omit<
+      CartWithItems["items"][number]["product"],
+      "price" | "compareAtPrice"
+    > & {
       price: number;
+      compareAtPrice: number | null;
     };
     variant:
       | (Omit<

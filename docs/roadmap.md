@@ -13,8 +13,8 @@ Este documento resume el estado real del proyecto y los siguientes slices recome
 | Carrito | Completado | Carrito V1 autenticado con persistencia en DB, contador en tiempo real y UI fluida. |
 | Checkout y pagos | Completado con deuda | Flujo end-to-end con Mercado Pago, webhook idempotente, control de stock y una sola orden pendiente por usuario. Las devoluciones son manuales desde el panel de MP. Los webhooks de MP llegan y confirman el pago (verificado el 21/12/2026). |
 | Dashboard admin | Completado | CRUD de productos, órdenes, categorías y listado de usuarios. Server Actions protegidas con `requireAdmin()`. |
-| Hardening post-auditoría | En curso | 4.9.1–4.9.3 y 4.9.6 cerrados. 4.9.4 y 4.9.5 resueltos salvo el proveedor de imágenes (Cloudinary, slice propio). |
-| PC Builder | Pendiente | No iniciado. |
+| Hardening post-auditoría | Completado | 4.9.1–4.9.3 y 4.9.6 cerrados. 4.9.4 y 4.9.5 resueltos. |
+| PC Builder | Completado | Compatibilidad por socket y tipo de memoria. |
 
 ## Objetivos de ingeniería
 1. Mantener el flujo `Action -> Service -> Repository -> Prisma`.
@@ -158,7 +158,8 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [x] `dashboard/usuarios/page.tsx` y `proxy.ts` usan `userService`.
 - [x] Las consultas de productos traen del autor de cada reseña sólo `name`.
 - [x] Todo usa `SITE_URL` (`NEXT_PUBLIC_APP_URL`); `NEXT_PUBLIC_BASE_URL` no existía en ningún entorno. `.env.example` ahora está versionado y documenta la variable.
-- [ ] `images.remotePatterns` sólo admite `placehold.co`. Proveedor elegido: **Cloudinary** (24/11/2026). Se hace como slice propio (subida desde el admin, variables nuevas, `remotePatterns`).
+- [x] Imágenes en **Cloudinary** (22/12/2026): subida firmada desde el formulario de producto, variables `CLOUDINARY_*` y `remotePatterns` limitado a nuestra cuenta.
+- [x] QA de Cloudinary con credenciales reales (22/12/2026): imágenes subidas desde el admin y visibles en `/products` y en el detalle.
 - [x] `CategoryTable` confirma el borrado con un `Dialog` en vez de `confirm()`.
 - [x] Eliminar `package-lock.json` (el proyecto usa sólo `pnpm`).
 - [x] QA en navegador (28/11/2026): selector de padre, `Dialog` de borrado, reseñas sin email/clerkId y nombre editado visible en `/products`. Invalidación de caché confirmada con `pnpm build && pnpm start`: una escritura directa en la DB no se ve en `/products` ni en el detalle, y un guardado desde el admin (`updateTag`) sí.
@@ -175,19 +176,22 @@ Resultado de la auditoría del 13 de octubre de 2026 sobre `src/` y `docs/`. Ord
 - [x] Referencias viejas quitadas: `@mercadopago/sdk-react` en `AGENTS.md` y `NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY` en `.env.example` (no se usan).
 
 ## Fase 5 - Diferenciación
-- [ ] PC Builder.
-- [ ] Reviews completas y moderación (hoy sólo se muestran; no hay creación, validación de compra previa ni unicidad usuario/producto).
-- [ ] Email transaccional de confirmación de pedido.
-- [ ] Detalle de orden en admin (items, dirección, `paymentId`) y búsqueda/filtros en tablas admin.
+- [x] Ofertas con precio anterior tachado (`Product.compareAtPrice`, 22/12/2026).
+- [x] Selección de variantes en el detalle, con su precio y stock (22/12/2026).
+- [x] Favoritos, ofertas, orden y paginación del catálogo, página de ayuda (22/12/2026).
+- [x] PC Builder en `/arma-tu-pc`: filtra por socket y tipo de memoria (22/12/2026). Falta: medidas del gabinete y potencia de la fuente.
+- [x] Reviews: sólo con compra previa, una por usuario y producto, moderación en `/dashboard/resenas` (22/12/2026).
+- [x] Email de confirmación de pedido con Resend (22/12/2026). Envío probado con el remitente de prueba. Falta un `EMAIL_FROM` con dominio verificado.
+- [x] Detalle de orden en admin, avisos de revisión manual y búsqueda en productos, órdenes y usuarios (22/12/2026).
 
 ## Backlog técnico
-- [ ] Configurar Vitest para servicios (empezar por `order.service`: transiciones, `confirmPayment` idempotente, cálculo de total).
+- [x] Vitest: `order.service` y utilidades en `tests/` (22/12/2026).
 - [ ] Configurar Playwright para happy paths clave (agregar al carrito → checkout → webhook simulado).
-- [ ] CI básica (GitHub Actions) para `pnpm lint` y `pnpm build`.
+- [x] CI con GitHub Actions: lint, tipos y tests. El build no corre porque necesita la base y secretos.
 - [ ] Rate limiting en webhooks y acciones de carrito.
 - [ ] Evitar la consulta a DB en cada request de `/dashboard` en `proxy.ts` usando el rol en session claims de Clerk.
 
 ## Criterio de priorización actual
 Fase 4 completada funcionalmente, pero la auditoría detectó fallas de seguridad e integridad. **Antes de iniciar la Fase 5 (PC Builder) se debe cerrar la Fase 4.9**, en orden: 4.9.1 → 4.9.2 → 4.9.3 → 4.9.4, y luego 4.9.5/4.9.6. La CI con `pnpm lint` y `pnpm build` conviene sumarla junto a 4.9.5.
 
-_Última actualización: 21 de diciembre de 2026_
+_Última actualización: 22 de diciembre de 2026_

@@ -6,6 +6,46 @@ export interface ProductFilters {
   maxPrice?: number;
   search?: string;
   category?: string;
+  onSale?: boolean;
+}
+
+export type ProductSort = "recent" | "price-asc" | "price-desc" | "name";
+
+const SORT_ORDER: Record<ProductSort, Prisma.ProductOrderByWithRelationInput> =
+  {
+    recent: { createdAt: "desc" },
+    "price-asc": { price: "asc" },
+    "price-desc": { price: "desc" },
+    name: { name: "asc" },
+  };
+
+function buildWhere(filters: ProductFilters): Prisma.ProductWhereInput {
+  const { minPrice, maxPrice, search, category, onSale } = filters;
+  return {
+    isActive: true,
+    ...((minPrice !== undefined || maxPrice !== undefined) && {
+      price: {
+        ...(minPrice !== undefined && { gte: minPrice }),
+        ...(maxPrice !== undefined && { lte: maxPrice }),
+      },
+    }),
+    ...(search && {
+      OR: [
+        { name: { contains: search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
+      ],
+    }),
+    // Una categoría padre incluye los productos de sus subcategorías.
+    ...(category && {
+      category: {
+        OR: [
+          { name: { equals: category, mode: "insensitive" } },
+          { parent: { name: { equals: category, mode: "insensitive" } } },
+        ],
+      },
+    }),
+    ...(onSale && { compareAtPrice: { not: null } }),
+  };
 }
 
 export interface CreateProductInput {
@@ -13,7 +53,10 @@ export interface CreateProductInput {
   slug: string;
   description?: string;
   price: number;
+  compareAtPrice?: number | null;
   stock: number;
+  socket?: string | null;
+  memoryType?: string | null;
   categoryId?: string;
   images?: {
     imageUrl: string;
@@ -37,8 +80,12 @@ export interface UpdateProductInput {
   slug?: string;
   description?: string;
   price?: number;
+  /** `null` quita la oferta; `undefined` la deja como está. */
+  compareAtPrice?: number | null;
   stock?: number;
   isActive?: boolean;
+  socket?: string | null;
+  memoryType?: string | null;
   categoryId?: string | null;
   images?: {
     imageUrl: string;
@@ -107,42 +154,83 @@ async function syncVariants(
 }
 
 export const productRepository = {
-  findAll(filters: ProductFilters = {}) {
-    const { minPrice, maxPrice, search, category } = filters;
-
-    const where: Prisma.ProductWhereInput = {
-      isActive: true,
-      ...((minPrice !== undefined || maxPrice !== undefined) && {
-        price: {
-          ...(minPrice !== undefined && { gte: minPrice }),
-          ...(maxPrice !== undefined && { lte: maxPrice }),
+  /** Página del catálogo público y total de resultados. */
+  findAll(
+    filters: ProductFilters = {},
+    { page = 1, pageSize = 24, sort = "recent" as ProductSort } = {},
+  ) {
+    const where = buildWhere(filters);
+    return Promise.all([
+      prisma.product.findMany({
+        where,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          images: { orderBy: { position: "asc" } },
+          category: true,
+          variants: true,
+          reviews: {
+            where: { isHidden: false },
+            include: { user: { select: { name: true } } },
+          },
         },
+        // El id desempata: sin él, dos páginas pueden repetir un producto.
+        orderBy: [SORT_ORDER[sort], { id: "asc" }],
       }),
-      ...(search && {
-        OR: [
-          { name: { contains: search, mode: "insensitive" } },
-          { description: { contains: search, mode: "insensitive" } },
-        ],
-      }),
-      ...(category && {
-        category: { name: { equals: category, mode: "insensitive" } },
-      }),
-    };
+      prisma.product.count({ where }),
+    ]);
+  },
 
+  /** Slugs de los productos activos, para el sitemap y el prerender. */
+  findSlugs() {
     return prisma.product.findMany({
-      where,
-      include: {
-        images: {
-          orderBy: { position: "asc" },
-        },
-        category: true,
-        variants: true,
-        reviews: {
-          include: { user: { select: { name: true } } },
-        },
-      },
+      where: { isActive: true },
+      select: { slug: true, updatedAt: true },
       orderBy: { createdAt: "desc" },
     });
+  },
+
+  /** Componentes en stock para "Armá tu PC". */
+  findParts(categorySlugs: string[]) {
+    return prisma.product.findMany({
+      where: {
+        isActive: true,
+        stock: { gt: 0 },
+        variants: { none: {} },
+        category: { slug: { in: categorySlugs } },
+      },
+      select: {
+        id: true,
+        name: true,
+        price: true,
+        socket: true,
+        memoryType: true,
+        category: { select: { slug: true } },
+        images: {
+          orderBy: { position: "asc" },
+          take: 1,
+          select: { imageUrl: true },
+        },
+      },
+      orderBy: { price: "asc" },
+    });
+  },
+
+  async findImageUrls(productId: string) {
+    const images = await prisma.productImage.findMany({
+      where: { productId },
+      select: { imageUrl: true },
+    });
+    return images.map((image) => image.imageUrl);
+  },
+
+  /** De las URLs dadas, las que todavía usa algún producto. */
+  async findUsedImageUrls(urls: string[]) {
+    const images = await prisma.productImage.findMany({
+      where: { imageUrl: { in: urls } },
+      select: { imageUrl: true },
+    });
+    return new Set(images.map((image) => image.imageUrl));
   },
 
   getCount(includeInactive = false) {
@@ -161,6 +249,7 @@ export const productRepository = {
         category: true,
         variants: true,
         reviews: {
+          where: { isHidden: false },
           include: { user: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
         },
@@ -178,6 +267,7 @@ export const productRepository = {
         category: true,
         variants: true,
         reviews: {
+          where: { isHidden: false },
           include: { user: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
         },
@@ -185,10 +275,14 @@ export const productRepository = {
     });
   },
 
-  findAllAdmin(page = 1, pageSize = 10) {
+  findAllAdmin(page = 1, pageSize = 10, search?: string) {
     const skip = (page - 1) * pageSize;
+    const where: Prisma.ProductWhereInput = search
+      ? { name: { contains: search, mode: "insensitive" } }
+      : {};
     return Promise.all([
       prisma.product.findMany({
+        where,
         skip,
         take: pageSize,
         include: {
@@ -201,7 +295,7 @@ export const productRepository = {
         },
         orderBy: { createdAt: "desc" },
       }),
-      prisma.product.count(),
+      prisma.product.count({ where }),
     ]);
   },
 
@@ -228,6 +322,7 @@ export const productRepository = {
         category: true,
         variants: true,
         reviews: {
+          where: { isHidden: false },
           include: { user: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
         },
@@ -268,6 +363,7 @@ export const productRepository = {
           category: true,
           variants: true,
           reviews: {
+            where: { isHidden: false },
             include: { user: { select: { name: true } } },
             orderBy: { createdAt: "desc" },
           },
@@ -287,6 +383,7 @@ export const productRepository = {
         name: true,
         isActive: true,
         stock: true,
+        _count: { select: { variants: true } },
         variants: {
           where: { id: variantId ?? "" },
           select: { id: true, name: true, stock: true },

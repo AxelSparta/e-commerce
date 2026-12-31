@@ -3,11 +3,23 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin, toActionError } from "@/lib/auth";
 import { CACHE_TAGS } from "@/lib/cache-tags";
+import { parseInput } from "@/lib/parse-input";
+import { productSchema } from "@/lib/validations/product";
+import type { z } from "zod";
 import { productService } from "@/services/product.service";
-import type {
-  CreateProductInput,
-  UpdateProductInput,
-} from "@/repositories/product.repository";
+
+type ProductInput = z.input<typeof productSchema>;
+
+/** Los campos opcionales vacíos van como `null`: `undefined` no los borraría. */
+function parseProduct(data: ProductInput) {
+  const product = parseInput(productSchema, data);
+  return {
+    ...product,
+    compareAtPrice: product.compareAtPrice ?? null,
+    socket: product.socket || null,
+    memoryType: product.memoryType || null,
+  };
+}
 
 export async function getProductsAction(page = 1, pageSize = 10) {
   try {
@@ -37,10 +49,10 @@ export async function getProductForEditAction(id: string) {
   }
 }
 
-export async function createProductAction(data: CreateProductInput) {
+export async function createProductAction(data: ProductInput) {
   try {
     await requireAdmin();
-    const product = await productService.createProduct(data);
+    const product = await productService.createProduct(parseProduct(data));
     revalidatePath("/dashboard/productos");
     updateTag(CACHE_TAGS.PRODUCTS);
     return { success: true, data: product };
@@ -53,13 +65,10 @@ export async function createProductAction(data: CreateProductInput) {
   }
 }
 
-export async function updateProductAction(
-  id: string,
-  data: UpdateProductInput,
-) {
+export async function updateProductAction(id: string, data: ProductInput) {
   try {
     await requireAdmin();
-    const product = await productService.updateProduct(id, data);
+    const product = await productService.updateProduct(id, parseProduct(data));
     revalidatePath("/dashboard/productos");
     updateTag(CACHE_TAGS.PRODUCTS);
     return { success: true, data: product };

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createCheckoutPreferenceAction } from "@/actions/order.actions";
@@ -52,6 +53,37 @@ export function PaymentForm({ addressId, onBack }: PaymentFormProps) {
               Serás redirigido a Mercado Pago para completar tu compra de forma
               segura. Podés pagar con tarjeta, transferencia o dinero en cuenta.
             </p>
+          </div>
+
+          <div
+            role="note"
+            className="p-4 bg-principal/10 rounded-xl border border-principal/30 text-sm space-y-3"
+          >
+            <p className="font-bold">
+              Es una demo: no uses tu cuenta ni tus tarjetas reales
+            </p>
+            <p>
+              Si Mercado Pago se abre con tu cuenta, no sigas: volvé a la tienda
+              en una ventana de incógnito y entrá con el comprador de prueba.
+            </p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+              <dt className="text-muted-foreground">Tarjeta</dt>
+              <dd>5031 7557 3453 0604</dd>
+              <dt className="text-muted-foreground">Vencimiento</dt>
+              <dd>11/30</dd>
+              <dt className="text-muted-foreground">Código</dt>
+              <dd>123</dd>
+              <dt className="text-muted-foreground">Titular</dt>
+              <dd>APRO (pago aprobado)</dd>
+              <dt className="text-muted-foreground">DNI</dt>
+              <dd>12345678</dd>
+            </dl>
+            <Link
+              href="/ayuda#demo"
+              className="inline-block font-bold underline underline-offset-2 hover:text-principal"
+            >
+              Cómo conseguir el comprador de prueba
+            </Link>
           </div>
 
           <Button

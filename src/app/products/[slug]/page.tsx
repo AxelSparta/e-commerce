@@ -1,21 +1,13 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { productService } from "@/services/product.service";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import {
-  Star,
-  Package,
-  Tag,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Heart,
-} from "lucide-react";
-import { AddToCartButton } from "@/components/products/AddToCartButton";
+import { Star, Package, Tag, Clock } from "lucide-react";
+import { ProductGallery } from "@/components/products/ProductGallery";
 import { ProductJsonLd } from "@/components/products/ProductJsonLd";
+import { ProductPurchase } from "@/components/products/ProductPurchase";
+import { ReviewForm } from "@/components/products/ReviewForm";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -89,46 +81,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         <div className="container mx-auto px-4 py-8 lg:py-12">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start">
             {/* Gallery Section */}
-            <div className="space-y-6 w-full max-w-md mx-auto lg:mx-0">
-              <div className="aspect-square relative rounded-2xl overflow-hidden bg-white border border-border shadow-sm group">
-                {mainImage?.imageUrl ? (
-                  <Image
-                    src={mainImage.imageUrl}
-                    alt={serializedProduct.name}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-contain p-8 transition-transform duration-500 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-sm text-muted-foreground/60 font-medium select-none">
-                      Sin imagen
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Thumbnails */}
-              {serializedProduct.images.length > 1 && (
-                <div className="grid grid-cols-4 sm:grid-cols-5 gap-4">
-                  {serializedProduct.images.map((image) => (
-                    <div
-                      key={image.id}
-                      className={`aspect-square relative rounded-xl overflow-hidden bg-white border cursor-pointer hover:border-principal transition-all ${image.isMain ? "border-principal ring-2 ring-principal/10" : "border-border"}`}
-                    >
-                      <Image
-                        src={image.imageUrl}
-                        alt={serializedProduct.name}
-                        fill
-                        sizes="(max-width: 1024px) 25vw, 10vw"
-                        className="object-contain p-2"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ProductGallery
+              key={serializedProduct.id}
+              productName={serializedProduct.name}
+              images={serializedProduct.images}
+            />
 
             {/* Info Section */}
             <div className="flex flex-col">
@@ -170,75 +127,17 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     {reviewsCount} {reviewsCount === 1 ? "reseña" : "reseñas"}
                   </span>
                 </div>
+              </div>
 
-                <div className="mb-6">
-                  <span className="text-4xl font-bold tracking-tight text-principal">
-                    ${serializedProduct.price.toLocaleString("es-ES")}
-                  </span>
-                </div>
-
+              <ProductPurchase
+                key={serializedProduct.id}
+                product={serializedProduct}
+              >
                 <p className="text-muted-foreground text-lg leading-relaxed mb-8 whitespace-pre-line">
                   {serializedProduct.description ||
                     "Sin descripción disponible para este producto."}
                 </p>
-              </div>
-
-              <div className="space-y-6 mb-8">
-                {/* Variants */}
-                {serializedProduct.variants &&
-                  serializedProduct.variants.length > 0 && (
-                    <div className="space-y-3">
-                      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                        Opciones disponibles
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {serializedProduct.variants.map((variant) => (
-                          <Button
-                            key={variant.id}
-                            variant="outline"
-                            size="sm"
-                            className="rounded-full"
-                          >
-                            {variant.name}
-                            {variant.price &&
-                              ` (+$${variant.price.toLocaleString("es-ES")})`}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                {/* Stock Status */}
-                <div className="flex items-center gap-2">
-                  {serializedProduct.stock > 0 ? (
-                    <div className="flex items-center gap-1.5 text-green-600 bg-green-50 px-3 py-1 rounded-full text-sm font-medium border border-green-100">
-                      <CheckCircle2 className="w-4 h-4" />
-                      En stock ({serializedProduct.stock} unidades)
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-red-600 bg-red-50 px-3 py-1 rounded-full text-sm font-medium border border-red-100">
-                      <XCircle className="w-4 h-4" />
-                      Agotado
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 mb-10">
-                <AddToCartButton
-                  productId={serializedProduct.id}
-                  disabled={serializedProduct.stock <= 0}
-                />
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  className="h-12 w-12 sm:h-14 sm:w-auto sm:px-8 rounded-xl font-bold shrink-0"
-                  title="Añadir a deseos"
-                >
-                  <Heart className="w-5 h-5 sm:mr-2" />
-                  <span className="hidden sm:inline">Añadir a deseos</span>
-                </Button>
-              </div>
+              </ProductPurchase>
 
               <Separator className="mb-8" />
 
@@ -266,7 +165,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   <div>
                     <p className="text-sm font-semibold">Actualizado</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(product.updatedAt).toLocaleDateString("es-ES")}
+                      {new Date(product.updatedAt).toLocaleDateString("es-AR")}
                     </p>
                   </div>
                 </div>
@@ -286,8 +185,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           </div>
 
           {/* Reviews Section */}
+          <div className="mt-24">
+            <ReviewForm productId={product.id} />
+          </div>
           {product.reviews.length > 0 && (
-            <div className="mt-24">
+            <div>
               <div className="flex items-center justify-between mb-12">
                 <h2 className="text-3xl font-bold tracking-tight">
                   Opiniones de clientes
@@ -328,7 +230,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {new Date(review.createdAt).toLocaleDateString(
-                              "es-ES",
+                              "es-AR",
                             )}
                           </p>
                         </div>
@@ -360,8 +262,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 }
 
 export async function generateStaticParams() {
-  const products = await productService.getProducts();
-  return products.map((product) => ({
-    slug: product.slug,
-  }));
+  const products = await productService.getProductSlugs();
+  return products.map(({ slug }) => ({ slug }));
 }
