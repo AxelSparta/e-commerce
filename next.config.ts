@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
   cacheComponents: true,
+  // Que `next dev` no agregue sus bloques a AGENTS.md: ese archivo es nuestro.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: {
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",
