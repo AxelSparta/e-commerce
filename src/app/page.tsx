@@ -1,10 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BentoGrid, BentoItem } from "@/components/BentoGrid";
-import { Products } from "@/components/Products";
+import { ProductGrid } from "@/components/Products";
 import { Button } from "@/components/ui/button";
+import { productService } from "@/services/product.service";
 
 export default async function Home() {
+  const featuredProducts = await productService.getFeaturedProducts();
+
   return (
     <div className="flex flex-col gap-16 pb-20">
       <section className="container mx-auto px-4 pt-16">
@@ -125,7 +128,7 @@ export default async function Home() {
       <section className="container mx-auto px-4">
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-3xl font-bold tracking-tight">
-            Últimos ingresos
+            Productos destacados
           </h2>
           <Link
             href="/products"
@@ -134,7 +137,7 @@ export default async function Home() {
             Ver todos
           </Link>
         </div>
-        <Products pageSize={10} />
+        <ProductGrid products={featuredProducts} />
       </section>
     </div>
   );
