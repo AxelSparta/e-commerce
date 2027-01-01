@@ -181,6 +181,28 @@ export const productRepository = {
     ]);
   },
 
+  /** Los productos en stock más caros de una categoría, para los destacados. */
+  findTopByCategory(categorySlug: string, take: number) {
+    return prisma.product.findMany({
+      where: {
+        isActive: true,
+        stock: { gt: 0 },
+        category: { slug: categorySlug },
+      },
+      take,
+      include: {
+        images: { orderBy: { position: "asc" } },
+        category: true,
+        variants: true,
+        reviews: {
+          where: { isHidden: false },
+          include: { user: { select: { name: true } } },
+        },
+      },
+      orderBy: [{ price: "desc" }, { id: "asc" }],
+    });
+  },
+
   /** Slugs de los productos activos, para el sitemap y el prerender. */
   findSlugs() {
     return prisma.product.findMany({

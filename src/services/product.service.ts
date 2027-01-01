@@ -71,6 +71,28 @@ export const productService = {
     };
   },
 
+  /**
+   * Hardware de PC para la home: toma los mejores de cada categoría de "Armá
+   * tu PC" y los intercala, así ninguna categoría acapara la grilla.
+   */
+  async getFeaturedProducts(limit = 10) {
+    "use cache";
+    cacheLife("minutes");
+    cacheTag(CACHE_TAGS.PRODUCTS, CACHE_TAGS.CATEGORIES);
+    const perCategory = Math.ceil(limit / PC_BUILDER_STEPS.length);
+    const groups = await Promise.all(
+      PC_BUILDER_STEPS.map((step) =>
+        productRepository.findTopByCategory(step.slug, perCategory),
+      ),
+    );
+    return Array.from({ length: perCategory }, (_, i) =>
+      groups.flatMap((group) => group.slice(i, i + 1)),
+    )
+      .flat()
+      .slice(0, limit)
+      .map(serializeProduct);
+  },
+
   async getProductSlugs() {
     "use cache";
     cacheLife("hours");
