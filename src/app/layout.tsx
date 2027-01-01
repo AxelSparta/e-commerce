@@ -8,6 +8,8 @@ import { Suspense } from "react";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { CartProvider } from "@/hooks/use-cart";
+import { OPEN_GRAPH_BASE } from "@/lib/open-graph";
+import { SITE_URL } from "@/lib/site-url";
 
 import { Inter, JetBrains_Mono } from "next/font/google";
 
@@ -22,9 +24,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  // Convierte en absolutas las URLs de las imágenes, como exige Open Graph.
+  metadataBase: new URL(SITE_URL),
   title: "AXL Forge | High Performance Hardware",
   description:
-    "La tienda definitiva para entusiastas del hardware y PC Gaming.",
+    "Tienda demo de hardware y PC gamer: componentes, armador de PC que filtra piezas compatibles, carrito y pagos de prueba con Mercado Pago.",
+  // Sin título ni descripción: Next usa los de cada página.
+  openGraph: OPEN_GRAPH_BASE,
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { OPEN_GRAPH_BASE } from "@/lib/open-graph";
 import { productService } from "@/services/product.service";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -27,13 +28,13 @@ export async function generateMetadata({
       product.description?.slice(0, 160) ||
       `Compra ${product.name} al mejor precio. Envío rápido.`,
     openGraph: {
+      ...OPEN_GRAPH_BASE,
       title: `${product.name} | AXL Forge`,
       description:
         product.description?.slice(0, 160) ||
         `Compra ${product.name} al mejor precio.`,
-      images: product.images[0]?.imageUrl
-        ? [{ url: product.images[0].imageUrl }]
-        : [],
+      // Sin foto propia, se usa la imagen general del sitio.
+      images: [product.images[0]?.imageUrl ?? "/opengraph-image.png"],
     },
   };
 }
